@@ -65,6 +65,5 @@ jobs:
           version: "5.2"
 
       - name: Build Blender extension
-        uses: natapol2547/blender-extension-builder@main
-        with:
-          source-dir: "blender"
+        shell: bash
+        run: blender --command extension build --source-dir blender --output-dir "$RUNNER_TEMP"
