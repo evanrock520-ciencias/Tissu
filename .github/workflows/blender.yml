@@ -1,0 +1,70 @@
+name: Addon CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CMAKE_BUILD_PARALLEL_LEVEL: "2"
+  OMP_NUM_THREADS: "2"
+  MPLBACKEND: Agg
+
+jobs:
+  lint:
+    name: Code style
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Format Code
+        uses: j178/prek-action@5337cb91e0fa35a7ff31b9ca345126d8bbbcdf16
+        with:
+          extra-args: --all-files
+
+  build-and-test:
+    name: ${{ matrix.name }} / Release
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            name: Linux
+            preset: linux-release
+          - os: macos-15
+            name: macOS
+            preset: macos-release
+          - os: windows-2022
+            name: Windows
+            preset: windows-release
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Blender
+        uses: bradyajohnston/setup-blender@v5
+        with:
+          version: "5.2"
+
+      - name: Build Blender extension
+        uses: natapol2547/blender-extension-builder@main
+        with:
+          source-dir: "blender"
