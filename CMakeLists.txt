@@ -30,7 +30,6 @@ include(CTest)
 set(CMAKE_POLICY_VERSION_MINIMUM 3.5 CACHE STRING "Minimum policy version for dependencies")
 
 option(TISSU_BUILD_BENCHMARKS "Build the solver benchmarks" ON)
-option(TISSU_BUILD_EXAMPLES "Build the C++ examples" ON)
 option(TISSU_USE_CCACHE "Cache C and C++ compilation with ccache" OFF)
 option(TISSU_COPY_PYTHON_ARTIFACTS "Copy native artifacts into the checkout for development" ON)
 
@@ -48,12 +47,14 @@ FetchContent_Declare(
         googletest
         GIT_REPOSITORY https://github.com/google/googletest.git
         GIT_TAG v1.15.2
+        GIT_SHALLOW TRUE
 )
 
 FetchContent_Declare(
         googlebenchmark
         GIT_REPOSITORY https://github.com/google/benchmark.git
         GIT_TAG v1.9.1
+        GIT_SHALLOW TRUE
 )
 
 FetchContent_Declare(
@@ -67,6 +68,7 @@ FetchContent_Declare(
         eigen
         GIT_REPOSITORY https://gitlab.com/libeigen/eigen.git
         GIT_TAG 3.4.0
+        GIT_SHALLOW TRUE
         # Populate headers without configuring Eigen's BLAS/LAPACK projects.
         SOURCE_SUBDIR tissu-headers-only
 )
@@ -75,18 +77,20 @@ FetchContent_Declare(
         tinyobjloader
         GIT_REPOSITORY https://github.com/tinyobjloader/tinyobjloader.git
         GIT_TAG release
+        GIT_SHALLOW TRUE
 )
 
 FetchContent_Declare(
         json
-        GIT_REPOSITORY https://github.com/nlohmann/json.git
-        GIT_TAG v3.11.3
+        URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz
+        URL_HASH SHA256=d6c65aca6b1ed68e7a182f4757257b107ae403032760ed6ef121c9d55e81757d
 )
 
 FetchContent_Declare(
         pybind11
         GIT_REPOSITORY https://github.com/pybind/pybind11.git
         GIT_TAG v3.1.0
+        GIT_SHALLOW TRUE
         FIND_PACKAGE_ARGS 3.1 CONFIG
 )
 
@@ -94,12 +98,14 @@ FetchContent_Declare(
         imath
         GIT_REPOSITORY https://github.com/AcademySoftwareFoundation/Imath.git
         GIT_TAG v3.1.11
+        GIT_SHALLOW TRUE
 )
 
 FetchContent_Declare(
         alembic
         GIT_REPOSITORY https://github.com/alembic/alembic.git
         GIT_TAG 1.8.11
+        GIT_SHALLOW TRUE
         PATCH_COMMAND "${Python_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/patch_alembic.py"
 )
 
@@ -123,7 +129,7 @@ set(USE_BINARIES OFF CACHE BOOL "" FORCE)
 set(USE_EXAMPLES OFF CACHE BOOL "" FORCE)
 
 # Tracy configuration
-option(TISSU_ENABLE_TRACY "Enable Tracy Profiler" ON)
+option(TISSU_ENABLE_TRACY "Enable Tracy Profiler" OFF)
 if (TISSU_ENABLE_TRACY)
     set(TRACY_ENABLE ON CACHE BOOL "" FORCE)
 else ()
@@ -213,14 +219,12 @@ if (TISSU_BUILD_VIEWER)
 endif ()
 
 # Python bindings library
+pybind11_add_module(_cloth_sdk_core python/src/bindings.cpp)
+target_link_libraries(_cloth_sdk_core PRIVATE TissuCore)
 if (TISSU_BUILD_VIEWER)
-    pybind11_add_module(_cloth_sdk_core python/src/bindings.cpp)
-    target_link_libraries(_cloth_sdk_core PRIVATE TissuCore ViewerCore)
-else ()
-    pybind11_add_module(_cloth_sdk_core python/src/bindings_headless.cpp)
-    target_link_libraries(_cloth_sdk_core PRIVATE TissuCore)
+    target_link_libraries(_cloth_sdk_core PRIVATE ViewerCore)
+    target_compile_definitions(_cloth_sdk_core PRIVATE TISSU_HAS_VIEWER)
 endif ()
-
 
 set_target_properties(_cloth_sdk_core PROPERTIES
         LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
@@ -289,9 +293,5 @@ endif ()
 
 if (TISSU_BUILD_BENCHMARKS)
     add_subdirectory(benchmarks)
-endif ()
-
-if (TISSU_BUILD_EXAMPLES)
-    add_subdirectory(examples)
 endif ()
 
