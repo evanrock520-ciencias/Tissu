@@ -25,10 +25,6 @@ pybind11_add_module(_cloth_sdk_core
 target_link_libraries(_cloth_sdk_core PRIVATE Tissu::Core)
 tissu_enable_warnings(_cloth_sdk_core)
 
-if (TISSU_ENABLE_ALEMBIC)
-    target_compile_definitions(_cloth_sdk_core PRIVATE TISSU_ENABLE_ALEMBIC)
-endif ()
-
 if (TISSU_BUILD_VIEWER)
     target_sources(_cloth_sdk_core PRIVATE python/src/bindings_viewer.cpp)
     target_link_libraries(_cloth_sdk_core PRIVATE ViewerCore)
@@ -43,7 +39,7 @@ set_target_properties(_cloth_sdk_core PROPERTIES
 if (TISSU_COPY_PYTHON_ARTIFACTS)
     add_custom_command(
             TARGET _cloth_sdk_core POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "$<TARGET_FILE:_cloth_sdk_core>"
             "${PROJECT_SOURCE_DIR}/python/tissu/$<TARGET_FILE_NAME:_cloth_sdk_core>"
             COMMENT "Copying _cloth_sdk_core to python/tissu/"
