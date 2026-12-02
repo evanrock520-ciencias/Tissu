@@ -38,9 +38,9 @@ target_compile_features(TissuCore PUBLIC cxx_std_17)
 tissu_enable_warnings(TissuCore)
 
 target_link_libraries(TissuCore PUBLIC Eigen3::Eigen)
-target_link_libraries(TissuCore PUBLIC tinyobjloader)
 target_link_libraries(TissuCore PUBLIC nlohmann_json::nlohmann_json)
-target_link_libraries(TissuCore PUBLIC OpenMP::OpenMP_CXX)
+target_link_libraries(TissuCore PRIVATE tinyobjloader)
+target_link_libraries(TissuCore PRIVATE OpenMP::OpenMP_CXX)
 
 if (TISSU_ENABLE_ALEMBIC)
     if (NOT TARGET Alembic::Alembic)
@@ -51,11 +51,14 @@ if (TISSU_ENABLE_ALEMBIC)
     endif ()
 
     target_sources(TissuCore PRIVATE src/io/AlembicExporter.cpp)
-    target_link_libraries(TissuCore PUBLIC Alembic::Alembic Imath::Imath)
+    target_link_libraries(TissuCore PRIVATE Alembic::Alembic Imath::Imath)
+    target_compile_definitions(TissuCore PUBLIC TISSU_HAS_ALEMBIC)
+else ()
+    target_sources(TissuCore PRIVATE src/io/AlembicExporterStub.cpp)
 endif ()
 
 if (TISSU_ENABLE_TRACY)
-    target_link_libraries(TissuCore PUBLIC Tracy::TracyClient)
+    target_link_libraries(TissuCore PRIVATE Tracy::TracyClient)
     target_compile_definitions(TissuCore PRIVATE TISSU_ENABLE_TRACY)
 endif ()
 
@@ -63,4 +66,4 @@ endif ()
 
 target_include_directories(TissuCore PUBLIC 
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-)
+)
