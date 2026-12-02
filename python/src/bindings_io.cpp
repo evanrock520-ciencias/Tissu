@@ -17,7 +17,9 @@
 
 #include "engine/Cloth.hpp"
 #include "engine/World.hpp"
+#ifdef TISSU_ENABLE_ALEMBIC
 #include "io/AlembicExporter.hpp"
+#endif
 #include "io/ConfigLoader.hpp"
 #include "io/OBJExporter.hpp"
 #include "io/OBJLoader.hpp"
@@ -84,6 +86,7 @@ void bind_io(py::module_& m) {
         .def_static("warn", &Logger::warn, py::arg("message"))
         .def_static("error", &Logger::error, py::arg("message"));
 
+#ifdef TISSU_ENABLE_ALEMBIC
     py::class_<Tissu::AlembicExporter>(m, "AlembicExporter")
         .def(py::init<>())
         .def(
@@ -156,6 +159,7 @@ void bind_io(py::module_& m) {
             },
             py::arg("global_positions"), py::arg("time"))
         .def("close", &Tissu::AlembicExporter::close);
+#endif
 
     py::class_<OBJExporter>(m, "OBJExporter")
         .def(py::init<>())

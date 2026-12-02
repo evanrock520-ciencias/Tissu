@@ -474,6 +474,10 @@ class Simulation:
         end_frame: int = 120,
         fps: float = 60.0,
     ) -> bool:
+        if not hasattr(sdk, "AlembicExporter"):
+            sdk.Logger.error("This Tissu build was compiled without Alembic support.")
+            return False
+
         if not self.cloth_objects:
             raise RuntimeError("No cloth objects found in simulation to bake.")
 

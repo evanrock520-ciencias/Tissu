@@ -28,17 +28,9 @@ set(CORE_SOURCES
     src/io/ConfigLoader.cpp
     src/io/SceneLoader.cpp
     src/io/SceneExporter.cpp
-    src/io/AlembicExporter.cpp
     src/io/StateSerializer.cpp
     src/utils/Logger.cpp
 )
-
-if(NOT TARGET Alembic::Alembic)
-    find_package(Alembic REQUIRED)
-endif()
-if(NOT TARGET Imath::Imath)
-    find_package(Imath REQUIRED)
-endif()
 
 add_library(TissuCore STATIC ${CORE_SOURCES})
 add_library(Tissu::Core ALIAS TissuCore)
@@ -49,10 +41,18 @@ target_link_libraries(TissuCore PUBLIC Eigen3::Eigen)
 target_link_libraries(TissuCore PUBLIC tinyobjloader)
 target_link_libraries(TissuCore PUBLIC nlohmann_json::nlohmann_json)
 target_link_libraries(TissuCore PUBLIC OpenMP::OpenMP_CXX)
-target_link_libraries(TissuCore PUBLIC 
-    Alembic::Alembic 
-    Imath::Imath
-)
+
+if (TISSU_ENABLE_ALEMBIC)
+    if (NOT TARGET Alembic::Alembic)
+        find_package(Alembic REQUIRED)
+    endif ()
+    if (NOT TARGET Imath::Imath)
+        find_package(Imath REQUIRED)
+    endif ()
+
+    target_sources(TissuCore PRIVATE src/io/AlembicExporter.cpp)
+    target_link_libraries(TissuCore PUBLIC Alembic::Alembic Imath::Imath)
+endif ()
 
 if (TISSU_ENABLE_TRACY)
     target_link_libraries(TissuCore PUBLIC Tracy::TracyClient)
