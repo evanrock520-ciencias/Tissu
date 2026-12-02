@@ -25,6 +25,7 @@ add_library(ViewerCore STATIC
     src/Camera.cpp
     src/Shader.cpp
 )
+tissu_enable_warnings(ViewerCore)
 
 target_link_libraries(ViewerCore 
     PUBLIC 

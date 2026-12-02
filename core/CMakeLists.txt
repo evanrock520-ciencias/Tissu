@@ -41,10 +41,9 @@ if(NOT TARGET Imath::Imath)
 endif()
 
 add_library(TissuCore STATIC ${CORE_SOURCES})
-
-if(MSVC)
-    target_compile_options(TissuCore PRIVATE /openmp)
-endif()
+add_library(Tissu::Core ALIAS TissuCore)
+target_compile_features(TissuCore PUBLIC cxx_std_17)
+tissu_enable_warnings(TissuCore)
 
 target_link_libraries(TissuCore PUBLIC Eigen3::Eigen)
 target_link_libraries(TissuCore PUBLIC tinyobjloader)
@@ -64,5 +63,4 @@ endif ()
 
 target_include_directories(TissuCore PUBLIC 
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-    $<INSTALL_INTERFACE:include>
 )

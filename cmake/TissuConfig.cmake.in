@@ -1,0 +1,14 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+find_dependency(OpenMP COMPONENTS CXX)
+find_dependency(tinyobjloader CONFIG)
+find_dependency(nlohmann_json CONFIG)
+find_dependency(Imath CONFIG)
+find_dependency(Alembic CONFIG)
+if (@TISSU_ENABLE_TRACY@)
+    find_dependency(Tracy CONFIG)
+endif ()
+
+include("${CMAKE_CURRENT_LIST_DIR}/TissuTargets.cmake")
+check_required_components(Tissu)
