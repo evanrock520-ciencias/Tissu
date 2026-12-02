@@ -25,6 +25,10 @@ pybind11_add_module(_cloth_sdk_core
 target_link_libraries(_cloth_sdk_core PRIVATE Tissu::Core)
 tissu_enable_warnings(_cloth_sdk_core)
 
+if (TISSU_ENABLE_ALEMBIC)
+    target_compile_definitions(_cloth_sdk_core PRIVATE TISSU_ENABLE_ALEMBIC)
+endif ()
+
 if (TISSU_BUILD_VIEWER)
     target_sources(_cloth_sdk_core PRIVATE python/src/bindings_viewer.cpp)
     target_link_libraries(_cloth_sdk_core PRIVATE ViewerCore)
@@ -37,16 +41,26 @@ set_target_properties(_cloth_sdk_core PROPERTIES
 )
 
 if (TISSU_COPY_PYTHON_ARTIFACTS)
-    foreach (destination IN ITEMS python/tissu blender/libs)
-        add_custom_command(
-                TARGET _cloth_sdk_core POST_BUILD
-                COMMAND ${CMAKE_COMMAND} -E copy
-                "$<TARGET_FILE:_cloth_sdk_core>"
-                "${PROJECT_SOURCE_DIR}/${destination}/$<TARGET_FILE_NAME:_cloth_sdk_core>"
-                COMMENT "Copying _cloth_sdk_core to ${destination}/"
-                VERBATIM
-        )
-    endforeach ()
+    add_custom_command(
+            TARGET _cloth_sdk_core POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy
+            "$<TARGET_FILE:_cloth_sdk_core>"
+            "${PROJECT_SOURCE_DIR}/python/tissu/$<TARGET_FILE_NAME:_cloth_sdk_core>"
+            COMMENT "Copying _cloth_sdk_core to python/tissu/"
+            VERBATIM
+    )
+endif ()
+
+if (TISSU_COPY_BLENDER_MODULE)
+    add_custom_target(tissu_blender_module ALL
+            COMMAND ${CMAKE_COMMAND} -E make_directory "${PROJECT_SOURCE_DIR}/blender/libs"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "$<TARGET_FILE:_cloth_sdk_core>"
+            "${PROJECT_SOURCE_DIR}/blender/libs/$<TARGET_FILE_NAME:_cloth_sdk_core>"
+            DEPENDS _cloth_sdk_core
+            COMMENT "Copying _cloth_sdk_core to blender/libs/"
+            VERBATIM
+    )
 endif ()
 
 if (TISSU_GENERATE_PYTHON_STUBS)

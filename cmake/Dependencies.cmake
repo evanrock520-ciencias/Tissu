@@ -24,42 +24,51 @@ FetchContent_Declare(
         URL_HASH SHA256=d6c65aca6b1ed68e7a182f4757257b107ae403032760ed6ef121c9d55e81757d
 )
 
-FetchContent_Declare(
-        imath
-        GIT_REPOSITORY https://github.com/AcademySoftwareFoundation/Imath.git
-        GIT_TAG v3.1.11
-        GIT_SHALLOW TRUE
-)
-
-# The Alembic source patch runs before the Python extension is configured.
-find_package(Python REQUIRED COMPONENTS Interpreter)
-
-FetchContent_Declare(
-        alembic
-        GIT_REPOSITORY https://github.com/alembic/alembic.git
-        GIT_TAG 1.8.11
-        GIT_SHALLOW TRUE
-        PATCH_COMMAND "${Python_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/scripts/patch_alembic.py"
-)
-
 # Tissu's installed CMake target depends on these packages.
 set(TINYOBJLOADER_INSTALL ON CACHE BOOL "" FORCE)
 set(JSON_Install ON CACHE BOOL "" FORCE)
-set(IMATH_INSTALL ON CACHE BOOL "" FORCE)
 set(JSON_BuildTests OFF CACHE BOOL "" FORCE)
 
-# Imath & Alembic configuration
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
-set(IMATH_HALF_USE_LOOKUP_TABLE OFF CACHE BOOL "" FORCE)
-set(ALEMBIC_SHARED_LIBS OFF CACHE BOOL "" FORCE)
-set(USE_TESTS OFF CACHE BOOL "" FORCE)
-set(USE_PYALEMBIC OFF CACHE BOOL "" FORCE)
-set(USE_BINARIES OFF CACHE BOOL "" FORCE)
-set(USE_EXAMPLES OFF CACHE BOOL "" FORCE)
 
 set(_tissu_build_testing "${BUILD_TESTING}")
 set(BUILD_TESTING OFF)
-FetchContent_MakeAvailable(eigen tinyobjloader json imath alembic)
+FetchContent_MakeAvailable(eigen tinyobjloader json)
+
+if (TISSU_ENABLE_ALEMBIC)
+    set(IMATH_INSTALL ON CACHE BOOL "" FORCE)
+    set(IMATH_HALF_USE_LOOKUP_TABLE OFF CACHE BOOL "" FORCE)
+    set(ALEMBIC_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+    set(USE_TESTS OFF CACHE BOOL "" FORCE)
+    set(USE_PYALEMBIC OFF CACHE BOOL "" FORCE)
+    set(USE_BINARIES OFF CACHE BOOL "" FORCE)
+    set(USE_EXAMPLES OFF CACHE BOOL "" FORCE)
+
+    FetchContent_Declare(
+            imath
+            GIT_REPOSITORY https://github.com/AcademySoftwareFoundation/Imath.git
+            GIT_TAG v3.1.11
+            GIT_SHALLOW TRUE
+    )
+
+    # The Alembic source patch runs before the Python extension is configured.
+    find_package(Python REQUIRED COMPONENTS Interpreter)
+    FetchContent_Declare(
+            alembic
+            GIT_REPOSITORY https://github.com/alembic/alembic.git
+            GIT_TAG 1.8.11
+            GIT_SHALLOW TRUE
+            PATCH_COMMAND "${Python_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/scripts/patch_alembic.py"
+    )
+
+    FetchContent_MakeAvailable(imath alembic)
+    if (TARGET Imath)
+        target_include_directories(Imath INTERFACE
+                $<BUILD_INTERFACE:${imath_SOURCE_DIR}/src>
+                $<BUILD_INTERFACE:${imath_BINARY_DIR}/src>
+        )
+    endif ()
+endif ()
 
 if (TISSU_ENABLE_TRACY)
     set(TRACY_ENABLE ON CACHE BOOL "" FORCE)
@@ -103,13 +112,6 @@ if (TISSU_BUILD_BENCHMARKS)
             GIT_SHALLOW TRUE
     )
     FetchContent_MakeAvailable(googlebenchmark)
-endif ()
-
-if (TARGET Imath)
-    target_include_directories(Imath INTERFACE
-            $<BUILD_INTERFACE:${imath_SOURCE_DIR}/src>
-            $<BUILD_INTERFACE:${imath_BINARY_DIR}/src>
-    )
 endif ()
 
 if (TISSU_BUILD_VIEWER)
