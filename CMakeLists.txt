@@ -30,6 +30,7 @@ include(CTest)
 set(CMAKE_POLICY_VERSION_MINIMUM 3.5 CACHE STRING "Minimum policy version for dependencies")
 
 option(TISSU_BUILD_BENCHMARKS "Build the solver benchmarks" ON)
+option(TISSU_ENABLE_TRACY "Enable Tracy Profiler" OFF)
 option(TISSU_USE_CCACHE "Cache C and C++ compilation with ccache" OFF)
 option(TISSU_COPY_PYTHON_ARTIFACTS "Copy native artifacts into the checkout for development" ON)
 
@@ -43,27 +44,6 @@ find_package(Python REQUIRED COMPONENTS Interpreter Development.Module)
 set(PYBIND11_FINDPYTHON ON)
 
 # Tissu Dependencies
-FetchContent_Declare(
-        googletest
-        GIT_REPOSITORY https://github.com/google/googletest.git
-        GIT_TAG v1.15.2
-        GIT_SHALLOW TRUE
-)
-
-FetchContent_Declare(
-        googlebenchmark
-        GIT_REPOSITORY https://github.com/google/benchmark.git
-        GIT_TAG v1.9.1
-        GIT_SHALLOW TRUE
-)
-
-FetchContent_Declare(
-        tracy
-        GIT_REPOSITORY https://github.com/wolfpld/tracy.git
-        GIT_TAG v0.14.0
-        GIT_SHALLOW TRUE
-)
-
 FetchContent_Declare(
         eigen
         GIT_REPOSITORY https://gitlab.com/libeigen/eigen.git
@@ -111,10 +91,6 @@ FetchContent_Declare(
 
 set(TINYOBJLOADER_INSTALL OFF CACHE BOOL "" FORCE)
 set(JSON_BuildTests OFF CACHE BOOL "" FORCE)
-set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
-set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
-set(BENCHMARK_ENABLE_TESTING OFF CACHE BOOL "" FORCE)
-set(BENCHMARK_ENABLE_GTEST_TESTS OFF CACHE BOOL "" FORCE)
 set(PYBIND11_INSTALL OFF CACHE BOOL "" FORCE)
 set(PYBIND11_TEST OFF CACHE BOOL "" FORCE)
 
@@ -128,19 +104,22 @@ set(USE_PYALEMBIC OFF CACHE BOOL "" FORCE)
 set(USE_BINARIES OFF CACHE BOOL "" FORCE)
 set(USE_EXAMPLES OFF CACHE BOOL "" FORCE)
 
-# Tracy configuration
-option(TISSU_ENABLE_TRACY "Enable Tracy Profiler" OFF)
-if (TISSU_ENABLE_TRACY)
-    set(TRACY_ENABLE ON CACHE BOOL "" FORCE)
-else ()
-    set(TRACY_ENABLE OFF CACHE BOOL "" FORCE)
-endif ()
-
-
 # Keep third-party tests separate from Tissu's own suite.
 set(_tissu_build_testing "${BUILD_TESTING}")
 set(BUILD_TESTING OFF)
-FetchContent_MakeAvailable(eigen tinyobjloader json pybind11 imath alembic tracy)
+FetchContent_MakeAvailable(eigen tinyobjloader json pybind11 imath alembic)
+
+if (TISSU_ENABLE_TRACY)
+    set(TRACY_ENABLE ON CACHE BOOL "" FORCE)
+    FetchContent_Declare(
+            tracy
+            GIT_REPOSITORY https://github.com/wolfpld/tracy.git
+            GIT_TAG v0.14.0
+            GIT_SHALLOW TRUE
+    )
+    FetchContent_MakeAvailable(tracy)
+endif ()
+
 set(BUILD_TESTING "${_tissu_build_testing}")
 unset(_tissu_build_testing)
 
@@ -151,9 +130,26 @@ add_library(Eigen3::Eigen ALIAS tissu_eigen)
 target_include_directories(tissu_eigen SYSTEM INTERFACE "${eigen_SOURCE_DIR}")
 
 if (BUILD_TESTING)
+    set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
+    set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+    FetchContent_Declare(
+            googletest
+            GIT_REPOSITORY https://github.com/google/googletest.git
+            GIT_TAG v1.15.2
+            GIT_SHALLOW TRUE
+    )
     FetchContent_MakeAvailable(googletest)
 endif ()
+
 if (TISSU_BUILD_BENCHMARKS)
+    set(BENCHMARK_ENABLE_TESTING OFF CACHE BOOL "" FORCE)
+    set(BENCHMARK_ENABLE_GTEST_TESTS OFF CACHE BOOL "" FORCE)
+    FetchContent_Declare(
+            googlebenchmark
+            GIT_REPOSITORY https://github.com/google/benchmark.git
+            GIT_TAG v1.9.1
+            GIT_SHALLOW TRUE
+    )
     FetchContent_MakeAvailable(googlebenchmark)
 endif ()
 
@@ -193,6 +189,7 @@ if (TISSU_BUILD_VIEWER)
             glfw
             GIT_REPOSITORY https://github.com/glfw/glfw.git
             GIT_TAG 3.3.8
+            GIT_SHALLOW true
     )
 
     FetchContent_Declare(
@@ -200,12 +197,14 @@ if (TISSU_BUILD_VIEWER)
             GIT_REPOSITORY https://github.com/Dav1dde/glad.git
             GIT_TAG v2.0.8
             SOURCE_SUBDIR cmake
+            GIT_SHALLOW true
     )
 
     FetchContent_Declare(
             imgui
             GIT_REPOSITORY https://github.com/ocornut/imgui.git
             GIT_TAG v1.91.5-docking
+            GIT_SHALLOW true
     )
 
     FetchContent_MakeAvailable(glfw glad imgui)
@@ -219,9 +218,16 @@ if (TISSU_BUILD_VIEWER)
 endif ()
 
 # Python bindings library
-pybind11_add_module(_cloth_sdk_core python/src/bindings.cpp)
+pybind11_add_module(_cloth_sdk_core
+        python/src/bindings.cpp
+        python/src/bindings_core.cpp
+        python/src/bindings_physics.cpp
+        python/src/bindings_engine.cpp
+        python/src/bindings_io.cpp
+)
 target_link_libraries(_cloth_sdk_core PRIVATE TissuCore)
 if (TISSU_BUILD_VIEWER)
+    target_sources(_cloth_sdk_core PRIVATE python/src/bindings_viewer.cpp)
     target_link_libraries(_cloth_sdk_core PRIVATE ViewerCore)
     target_compile_definitions(_cloth_sdk_core PRIVATE TISSU_HAS_VIEWER)
 endif ()
