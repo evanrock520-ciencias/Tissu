@@ -5,9 +5,9 @@
 
 #include <cmath>
 #include <cstddef>
-#include <tracy/Tracy.hpp>
 
 #include "physics/Particle.hpp"
+#include "utils/Profiler.hpp"
 
 namespace Tissu {
 
@@ -23,7 +23,7 @@ SpatialHash::SpatialHash(int tableSize, double cellSize)
 }
 
 void SpatialHash::build(const std::vector<Particle>& particles) {
-    ZoneScopedN("SpatialHash Build");
+    TISSU_PROFILE_ZONE("SpatialHash Build");
     m_cellStart.assign(m_tableSize + 1, 0);
     m_particleHashes.resize(particles.size());
     m_particleIndices.resize(particles.size());

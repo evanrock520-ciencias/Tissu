@@ -55,10 +55,9 @@ target_link_libraries(TissuCore PUBLIC
     Imath::Imath
 )
 
-if (TARGET TracyClient)
-    target_link_libraries(TissuCore PUBLIC TracyClient)
-elseif (TARGET Tracy::TracyClient)
+if (TISSU_ENABLE_TRACY)
     target_link_libraries(TissuCore PUBLIC Tracy::TracyClient)
+    target_compile_definitions(TissuCore PRIVATE TISSU_ENABLE_TRACY)
 endif ()
 
 
