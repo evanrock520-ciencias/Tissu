@@ -15,9 +15,7 @@ using ssize_t = std::ptrdiff_t;
 #include <memory>
 #include <tuple>
 
-#include "Application.hpp"
 #include "Eigen/src/Geometry/Quaternion.h"
-#include "Renderer.hpp"
 #include "data-structures/SpatialHash.hpp"
 #include "engine/Cloth.hpp"
 #include "engine/ClothMesh.hpp"
@@ -46,6 +44,11 @@ using ssize_t = std::ptrdiff_t;
 #include "physics/SphereCollider.hpp"
 #include "physics/VolumeConstraint.hpp"
 #include "utils/Logger.hpp"
+
+#ifdef TISSU_HAS_VIEWER
+#include "Application.hpp"
+#include "Renderer.hpp"
+#endif
 
 namespace py = pybind11;
 using namespace Tissu;
@@ -431,32 +434,6 @@ PYBIND11_MODULE(_cloth_sdk_core, m) {
         .def_static("warn", &Logger::warn, py::arg("message"))
         .def_static("error", &Logger::error, py::arg("message"));
 
-    py::class_<Tissu::Viewer::Renderer,
-               std::unique_ptr<Tissu::Viewer::Renderer>>(m, "Renderer")
-        .def("set_shader_path", &Tissu::Viewer::Renderer::setShaderPath,
-             py::arg("path"),
-             "Sets the directory where .vert and .frag files are located.");
-
-    py::class_<Viewer::Application>(m, "Application")
-        .def(py::init<>())
-        .def("init", &Tissu::Viewer::Application::init, py::arg("width"),
-             py::arg("height"), py::arg("title"), py::arg("shader_path"))
-        .def("run", &Tissu::Viewer::Application::run)
-        .def("shutdown", &Tissu::Viewer::Application::shutdown)
-        .def("sync_visual_topology",
-             &Tissu::Viewer::Application::syncVisualTopology)
-        .def("set_solver", &Tissu::Viewer::Application::setSolver,
-             py::arg("solver"))
-        .def("set_cloth", &Tissu::Viewer::Application::setCloth,
-             py::arg("cloth"))
-        .def("set_mesh", &Tissu::Viewer::Application::setMesh, py::arg("mesh"))
-        .def("set_aero_force", &Tissu::Viewer::Application::setAeroForce,
-             py::arg("force"))
-        .def("set_world", &Tissu::Viewer::Application::setWorld,
-             py::arg("world"))
-        .def("get_renderer", &Tissu::Viewer::Application::getRenderer,
-             py::return_value_policy::reference_internal);
-
     py::class_<Tissu::AlembicExporter>(m, "AlembicExporter")
         .def(py::init<>())
         .def(
@@ -535,4 +512,32 @@ PYBIND11_MODULE(_cloth_sdk_core, m) {
         .def_static("export_obj", &OBJExporter::exportOBJ, py::arg("filename"),
                     py::arg("cloth"), py::arg("solver"),
                     "Exports a specific cloth instance to an OBJ file");
+
+#ifdef TISSU_HAS_VIEWER
+    py::class_<Tissu::Viewer::Renderer,
+               std::unique_ptr<Tissu::Viewer::Renderer>>(m, "Renderer")
+        .def("set_shader_path", &Tissu::Viewer::Renderer::setShaderPath,
+             py::arg("path"),
+             "Sets the directory where .vert and .frag files are located.");
+
+    py::class_<Viewer::Application>(m, "Application")
+        .def(py::init<>())
+        .def("init", &Tissu::Viewer::Application::init, py::arg("width"),
+             py::arg("height"), py::arg("title"), py::arg("shader_path"))
+        .def("run", &Tissu::Viewer::Application::run)
+        .def("shutdown", &Tissu::Viewer::Application::shutdown)
+        .def("sync_visual_topology",
+             &Tissu::Viewer::Application::syncVisualTopology)
+        .def("set_solver", &Tissu::Viewer::Application::setSolver,
+             py::arg("solver"))
+        .def("set_cloth", &Tissu::Viewer::Application::setCloth,
+             py::arg("cloth"))
+        .def("set_mesh", &Tissu::Viewer::Application::setMesh, py::arg("mesh"))
+        .def("set_aero_force", &Tissu::Viewer::Application::setAeroForce,
+             py::arg("force"))
+        .def("set_world", &Tissu::Viewer::Application::setWorld,
+             py::arg("world"))
+        .def("get_renderer", &Tissu::Viewer::Application::getRenderer,
+             py::return_value_policy::reference_internal);
+#endif
 }
