@@ -71,6 +71,33 @@
       }
     },
     {
+      "name": "blender-base",
+      "hidden": true,
+      "inherits": "headless-release",
+      "cacheVariables": {
+        "TISSU_ENABLE_ALEMBIC": false,
+        "TISSU_BUILD_PYTHON": true,
+        "TISSU_COPY_PYTHON_ARTIFACTS": false,
+        "TISSU_COPY_BLENDER_MODULE": true,
+        "BUILD_TESTING": false
+      }
+    },
+    {
+      "name": "blender-linux",
+      "displayName": "Blender module for Linux",
+      "inherits": ["blender-base", "linux-release"]
+    },
+    {
+      "name": "blender-macos",
+      "displayName": "Blender module for macOS",
+      "inherits": ["blender-base", "macos-release"]
+    },
+    {
+      "name": "blender-windows",
+      "displayName": "Blender module for Windows",
+      "inherits": ["blender-base", "windows-release"]
+    },
+    {
       "name": "viewer-release",
       "displayName": "Release with the OpenGL viewer",
       "inherits": "base",
@@ -106,6 +133,26 @@
     }
   ],
   "buildPresets": [
+    {
+      "name": "blender-base",
+      "hidden": true,
+      "targets": ["tissu_blender_module"]
+    },
+    {
+      "name": "blender-linux",
+      "inherits": "blender-base",
+      "configurePreset": "blender-linux"
+    },
+    {
+      "name": "blender-macos",
+      "inherits": "blender-base",
+      "configurePreset": "blender-macos"
+    },
+    {
+      "name": "blender-windows",
+      "inherits": "blender-base",
+      "configurePreset": "blender-windows"
+    },
     {
       "name": "headless-release",
       "configurePreset": "headless-release"

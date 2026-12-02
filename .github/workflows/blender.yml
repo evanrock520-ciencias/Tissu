@@ -45,13 +45,13 @@ jobs:
         include:
           - os: ubuntu-24.04
             name: Linux
-            preset: linux-release
+            preset: blender-linux
           - os: macos-15
             name: macOS
-            preset: macos-release
+            preset: blender-macos
           - os: windows-2022
             name: Windows
-            preset: windows-release
+            preset: blender-release
 
     steps:
       - name: Checkout
