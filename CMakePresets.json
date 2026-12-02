@@ -40,7 +40,9 @@
       },
       "cacheVariables": {
         "CMAKE_LINKER_TYPE": "MOLD",
-        "TISSU_USE_CCACHE": true
+        "TISSU_USE_CCACHE": true,
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++"
       }
     },
     {
