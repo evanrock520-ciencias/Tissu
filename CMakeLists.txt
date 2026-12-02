@@ -13,7 +13,10 @@ if (TISSU_BUILD_VIEWER)
     add_subdirectory(viewer)
 endif ()
 
-include(Python)
+if (TISSU_BUILD_PYTHON)
+    include(Python)
+endif()
+
 include(Install)
 
 if (BUILD_TESTING)

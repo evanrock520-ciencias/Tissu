@@ -5,6 +5,7 @@ option(TISSU_BUILD_VIEWER "Build the OpenGL viewer" ON)
 option(TISSU_BUILD_BENCHMARKS "Build the solver benchmarks" ON)
 option(TISSU_ENABLE_TRACY "Enable Tracy Profiler" OFF)
 option(TISSU_USE_CCACHE "Cache C and C++ compilation with ccache" OFF)
+option(TISSU_BUILD_PYTHON "Build the python bindings of Tissu" ON)
 option(TISSU_COPY_PYTHON_ARTIFACTS "Copy native artifacts into the checkout for development" ON)
 
 cmake_dependent_option(
