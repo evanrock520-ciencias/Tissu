@@ -1,5 +1,11 @@
 [build-system]
-requires = ["scikit-build-core>=0.11,<2", "pybind11==3.1.0", "jinja2>=3.1"]
+requires = [
+    "scikit-build-core>=0.11,<2",
+    "pybind11==3.1.0",
+    "jinja2>=3.1",
+    "mypy",
+    "numpy", # stubgen imports the compiled extension.
+]
 build-backend = "scikit_build_core.build"
 
 [project]
@@ -36,9 +42,6 @@ classifiers = [
     "Topic :: Scientific/Engineering",
 ]
 
-[project.optional-dependencies]
-dev = ["mypy", "pytest", "jinja2"]
-
 [project.urls]
 Homepage = "https://github.com/evanrock520-ciencias/Tissu"
 Repository = "https://github.com/evanrock520-ciencias/Tissu.git"
@@ -48,7 +51,7 @@ Issues = "https://github.com/evanrock520-ciencias/Tissu/issues"
 minimum-version = "0.11"
 cmake.version = ">=3.29"
 cmake.args = ["--preset", "package"]
-build.targets = ["_cloth_sdk_core"]
+build.targets = ["fil"]
 install.components = ["python"]
 # Source exclusions keep local binaries out; CMake installs the new extension.
 wheel.packages = ["python/tissu"]
@@ -56,7 +59,7 @@ sdist.exclude = [
     ".github", ".agents", ".aws", ".codex", ".venv", "build", "dist",
     "data", "docs/assets", "examples/jupyter", "benchmarks/storage",
     "**/*.so", "**/*.pyd", "**/*.dll", "**/*.dylib", "**/__pycache__",
-    "**/*.egg-info", "CMakeUserPresets.json",
+    "**/*.egg-info", "**/fil.pyi", "CMakeUserPresets.json",
 ]
 
 [tool.cibuildwheel]
@@ -65,7 +68,7 @@ skip = "*-musllinux_*"
 archs = ["native"]
 build-frontend = "build[uv]"
 environment = { CMAKE_BUILD_PARALLEL_LEVEL = "2", OMP_NUM_THREADS = "2", MPLBACKEND = "Agg" }
-test-requires = ["pytest"]
+test-groups = ["test"]
 test-sources = ["tests/python"]
 test-command = "python -m pytest tests/python -q"
 
@@ -103,10 +106,27 @@ venvPath = "."
 venv = ".venv"
 
 [dependency-groups]
+test = ["pytest"]
+stubs = ["mypy"]
+
+dev = [
+    { include-group = "test" },
+    { include-group = "stubs" },
+    "prek",
+]
+
+build = [
+    "cmake>=3.29",
+    "ninja",
+    "jinja2>=3.1",
+]
+
 docs = [
     "mkdocs>=1.6,<2",
     "mkdocs-material>=9.6,<10",
 ]
-dev = [
-    "fake-bpy-module-latest>=20260722",
-]
+
+blender = ["fake-bpy-module-latest"]
+
+[tool.uv]
+default-groups = ["dev", "build"]

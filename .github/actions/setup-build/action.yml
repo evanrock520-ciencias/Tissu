@@ -24,7 +24,9 @@ runs:
         python-version: ${{ inputs.python-version }}
         activate-environment: true
         enable-cache: true
-        cache-dependency-glob: pyproject.toml
+        cache-dependency-glob: |
+          pyproject.toml
+          uv.lock
         cache-suffix: ${{ inputs.cache-key }}-py${{ inputs.python-version }}
 
     - name: Export Python path for CMake
