@@ -50,7 +50,12 @@ An efficient core is the first building block of any simulation engine; however,
 python
 ├── src
 │   ├── bindings.cpp
-│   └── bindings_headless.cpp
+│   ├── bindings.hpp
+│   ├── bindings_core.cpp
+│   ├── bindings_physics.cpp
+│   ├── bindings_engine.cpp
+│   ├── bindings_io.cpp
+│   └── bindings_viewer.cpp
 ```
 
 These files expose only the classes and functions necessary to configure and run the simulation, protecting internal structures that shouldn't be manipulated directly (such as `ConstraintGraph`).
@@ -58,7 +63,7 @@ These files expose only the classes and functions necessary to configure and run
 During compilation, an extension binary is generated (`.so` on Linux/macOS or `.pyd` on Windows). This lets us import the native core directly into Python:
 
 ```python
-from _cloth_sdk_core import World, Solver
+from fil import World, Solver
 ```
 
 ---
@@ -67,14 +72,14 @@ from _cloth_sdk_core import World, Solver
 
 Although the bindings solve the compilation-flow problem, they retain a low-level approach tied to C++ syntax. Scene configurations can require dozens of repetitive lines.
 
-Using the `_cloth_sdk_core` binary module, **PyTissu** offers a truly *pythonic* interface. It works as a high-level *wrapper* based on the **Facade** design pattern, maintaining a clean interface, automatically synchronizing the physical world's components, and offering convenience methods.
+Using the `fil` binary module, **PyTissu** offers a truly *pythonic* interface. It works as a high-level *wrapper* based on the **Facade** design pattern, maintaining a clean interface, automatically synchronizing the physical world's components, and offering convenience methods.
 
 Its structure is also fairly simple:
 
 ```txt
 python
 └── tissu
-    ├── _cloth_sdk_core.pyi
+    ├── fil.pyi
     ├── engine.py
     ├── __init__.py
     ├── __main__.py
@@ -88,7 +93,7 @@ Below, the same simulation (a cloth falling onto a sphere) is written in both la
 
 ```python
 import numpy as np
-from tissu._cloth_sdk_core import (
+from tissu.fil import (
     World,
     Solver,
     ClothMaterial,
@@ -198,7 +203,7 @@ This layer's internal structure is organized inside the `blender/` folder and is
 ```txt
 blender/
 ├── __init__.py          # Entry point and dynamic core injection
-├── libs/                # Compiled C++ binaries (_cloth_sdk_core)
+├── libs/                # Compiled C++ binaries (fil)
 ├── panels/               # User interface and gizmos (N-Panel UI)
 ├── pattern/              # Custom Blender properties and operators
 └── simulation/

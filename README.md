@@ -165,7 +165,7 @@ To build and use `tissu`, you need:
 - Python ($\ge$ 3.10)
 - Build backend: scikit-build-core (installed automatically when building the package)
 - Runtime packages: numpy, tqdm, matplotlib, imageio
-- Development tools: mypy, pytest, jinja2
+- Development tools: mypy, pytest, and prek via the `dev` dependency group
 
 > Python dependencies are automatically handled if you install the package via `pip install .`
 
@@ -229,16 +229,15 @@ cd Tissu
 
 ### 2. Install from Source
 
-The Python build backend compiles the native extension automatically using the
-headless `package` preset:
+The Python build backend compiles the native extension and generates its type
+stubs with the headless `package` preset:
 
 ```bash
 pip install .
 ```
 
-For an editable Python development installation, use `pip install -e '.[dev]'`.
-To include the OpenGL viewer, install its system prerequisites and run
-`pip install . -Ccmake.define.TISSU_BUILD_VIEWER=ON`.
+For an editable Python development installation, use `uv sync`. To install
+the dependencies for a direct CMake build, use `uv sync --no-install-project`.
 
 ### 3. Build the Native SDK (Optional)
 

@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from tqdm.auto import tqdm
 
-from . import _cloth_sdk_core as sdk
+from . import fil as sdk
 
 
 class Simulation:

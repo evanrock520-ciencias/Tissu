@@ -7,6 +7,7 @@ folder under `build/`, so Release, Debug and viewer builds can coexist.
 
 - **CMake >= 3.29** and **Ninja**.
 - **Python >= 3.10**, including development headers for native extensions.
+- **uv** to sync the Python environment.
 - A **C++17 compiler**: GCC, Clang, Apple Clang or MSVC.
 - **OpenMP**: included with GCC and MSVC; install `libomp` for Apple Clang.
 - **Git** to download CMake's third-party dependencies.
@@ -51,15 +52,13 @@ Windows SDK. CI configures this environment with `ilammy/msvc-dev-cmd`.
 ```bash
 git clone https://github.com/evanrock520-ciencias/Tissu.git
 cd Tissu
-python -m venv .venv
+uv sync --no-install-project
 ```
 
 Activate the environment (`source .venv/bin/activate` on Linux/macOS,
-`.venv\Scripts\Activate.ps1` in PowerShell), then install the development tools:
+`.venv\Scripts\Activate.ps1` in PowerShell) to use the installed tools:
 
 ```bash
-python -m pip install --upgrade pip
-uv pip install -r pyproject.toml --extra dev
 cmake --list-presets
 ```
 
@@ -95,15 +94,29 @@ python -m pytest tests/python
 ```
 
 Selecting the interpreter explicitly ensures that CMake builds the extension
-for the same Python environment that runs the tests. The build copies the
-extension into `python/tissu/` and `blender/libs/`; build one Python ABI at a time
-in a checkout.
+for the same Python environment that runs the tests. Every build of the Python
+extension uses that interpreter's `mypy` to generate `fil.pyi`. The development
+presets copy the extension and its stub into `python/tissu/`. The Blender
+presets copy them into `blender/libs/`.
 
-For Python package development, `uv pip install -e '.[dev]'` compiles and
-installs the extension automatically with scikit-build-core. `uv pip install .`
-does the same for a regular installation. These commands use the `package`
-preset, whose build artifacts stay outside the source tree. To build the
-package with the viewer, add `-Ccmake.define.TISSU_BUILD_VIEWER=ON`.
+For Python package development, `uv sync` compiles and installs the extension
+in editable mode with scikit-build-core. The Python build uses the headless
+`package` preset.
+
+For `bpy` autocomplete outside Blender, use
+`uv sync --no-install-project --group blender` when building with CMake
+directly, or `uv sync --group blender` for an editable installation.
+
+### Run the development tasks with Just
+
+With `just` installed, `just setup` creates the development environment and
+installs the Git hooks. `just configure build test` uses `headless-release` and
+the interpreter from that environment. Run `just` to list the recipes.
+
+To select another preset for one invocation, use
+`just preset=debug configure build test`. Set `TISSU_PRESET` in your shell to
+reuse a preset across invocations. `just lint` and `just format` run the same
+hooks, including their automatic fixes.
 
 ### Optional components
 
@@ -184,11 +197,12 @@ clang-format once, builds and tests Release on Linux, macOS and Windows, and
 checks that the benchmarks compile on Linux.
 `astral-sh/setup-uv` installs uv 0.13.7, selects Python 3.12 and activates a
 `.venv` shared by dependency installation, CMake and the Python tests. The action
-persists uv's download cache using `pyproject.toml` and the build configuration
-as cache inputs. Dependencies are installed with
-`uv pip install -r pyproject.toml --extra dev`, leaving the native build to CMake;
-tests run with `uv run --no-project python -m pytest tests/python` in that
-environment.
+persists uv's download cache using `pyproject.toml`, `uv.lock` and the build
+configuration as cache inputs. The install step uses
+`uv sync --locked --no-install-project --no-default-groups --group test --group stubs`
+to install the SDK's dependencies, pytest and mypy for the separate CMake build.
+Tests run with
+`uv run --no-project python -m pytest tests/python` in that environment.
 
 `lukka/get-cmake` installs CMake and Ninja, `threeal/cmake-action` configures and
 builds using the shared presets, and CTest executes the corresponding test
@@ -208,8 +222,7 @@ weekly updates.
 ### Code style
 
 ```bash
-python -m pip install prek
-prek run --all-files
+uv run --no-project prek run --all-files
 ```
 
 The hook versions are defined in `.pre-commit-config.yaml` and used by the

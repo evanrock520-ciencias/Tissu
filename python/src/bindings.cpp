@@ -3,7 +3,7 @@
 
 #include "bindings.hpp"
 
-PYBIND11_MODULE(_cloth_sdk_core, m) {
+PYBIND11_MODULE(fil, m) {
     m.doc() = "Tissu: Professional XPBD Simulation Engine";
 
     Tissu::Python::bind_core(m);

@@ -1,5 +1,5 @@
 import pytest
-import tissu._cloth_sdk_core as sdk
+import tissu.fil as sdk
 from tissu import Material, Simulation
 
 HAS_ALEMBIC = hasattr(sdk, "AlembicExporter")
