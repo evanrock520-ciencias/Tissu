@@ -51,7 +51,7 @@ jobs:
             preset: blender-macos
           - os: windows-2022
             name: Windows
-            preset: blender-release
+            preset: blender-windows
 
     steps:
       - name: Checkout
