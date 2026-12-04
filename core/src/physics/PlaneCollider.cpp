@@ -3,10 +3,15 @@
 
 #include "physics/PlaneCollider.hpp"
 
+#include "physics/Collider.hpp"
 #include "physics/Particle.hpp"
+#include <Eigen/Geometry> // IWYU pragma: keep
+#include <vector>
 
 namespace Tissu {
 
+// Keep the collider constructor used by C++ and Python.
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 PlaneCollider::PlaneCollider(const Eigen::Vector3d& origin,
                              const Eigen::Vector3d& normal, double friction)
     : m_origin(origin), m_normal(normal.normalized()) {
@@ -15,6 +20,8 @@ PlaneCollider::PlaneCollider(const Eigen::Vector3d& origin,
     setPrevPosition(origin);
 }
 
+// The Collider virtual interface fixes the order of dt and thickness.
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 void PlaneCollider::resolve(std::vector<Particle>& particles, double dt,
                             double thickness) {
     const Eigen::Vector3d linearVel = getLinearVelocity(dt);

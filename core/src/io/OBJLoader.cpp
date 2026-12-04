@@ -1,6 +1,9 @@
 // Copyright 2026 Evan M.
 // SPDX-License-Identifier: Apache-2.0
 
+#include <Eigen/Core> // IWYU pragma: keep
+#include <cstddef>
+#include <string>
 #include <vector>
 #define TINYOBJLOADER_IMPLEMENTATION
 #include <tiny_obj_loader.h>
@@ -24,9 +27,9 @@ bool OBJLoader::load(const std::string& path,
                                       path.c_str());
 
     if (!warn.empty())
-        std::cout << "OBJ Warning: " << warn << std::endl;
+        std::cout << "OBJ Warning: " << warn << '\n';
     if (!err.empty())
-        std::cerr << "OBJ Error: " << err << std::endl;
+        std::cerr << "OBJ Error: " << err << '\n';
     if (!ret)
         return false;
 
@@ -34,9 +37,9 @@ bool OBJLoader::load(const std::string& path,
     outPos.reserve(numVertices);
 
     for (size_t i = 0; i < numVertices; ++i) {
-        const double vx = static_cast<double>(attrib.vertices[(3 * i) + 0]);
-        const double vy = static_cast<double>(attrib.vertices[(3 * i) + 1]);
-        const double vz = static_cast<double>(attrib.vertices[(3 * i) + 2]);
+        const auto vx = static_cast<double>(attrib.vertices[(3 * i) + 0]);
+        const auto vy = static_cast<double>(attrib.vertices[(3 * i) + 1]);
+        const auto vz = static_cast<double>(attrib.vertices[(3 * i) + 2]);
 
         outPos.emplace_back(vx, vy, vz);
     }

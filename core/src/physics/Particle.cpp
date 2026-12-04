@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include "physics/Particle.hpp"
+#include <Eigen/Core> // IWYU pragma: keep
 
 namespace Tissu {
 

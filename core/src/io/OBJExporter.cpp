@@ -3,9 +3,14 @@
 
 #include "io/OBJExporter.hpp"
 
+#include <Eigen/Core> // IWYU pragma: keep
+#include <cstddef>
 #include <fstream>
+#include <string>
+#include <vector>
 
 #include "engine/Cloth.hpp"
+#include "physics/Particle.hpp"
 #include "physics/Solver.hpp"
 
 namespace Tissu {

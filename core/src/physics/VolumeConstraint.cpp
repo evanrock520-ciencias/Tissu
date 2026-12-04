@@ -1,6 +1,11 @@
 #include "physics/VolumeConstraint.hpp"
 
+#include "math/Types.hpp"
 #include "physics/Particle.hpp"
+#include <Eigen/Core> // IWYU pragma: keep
+#include <cstddef>
+#include <cstdlib>
+#include <vector>
 
 namespace Tissu {
 

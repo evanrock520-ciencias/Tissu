@@ -1,7 +1,12 @@
 #include "physics/StitchConstraint.hpp"
+#include "physics/Particle.hpp"
+#include <Eigen/Core> // IWYU pragma: keep
+#include <vector>
 
 namespace Tissu {
 
+// Keep the public stitch constructor with two endpoints and a compliance.
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 StitchConstraint::StitchConstraint(int idA, int idB, double compliance)
     : m_idA(idA), m_idB(idB) {
     m_compliance = compliance;

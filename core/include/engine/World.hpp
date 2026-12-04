@@ -43,9 +43,9 @@ public:
                           const std::string& name = "");
     void addSphereCollider(const Eigen::Vector3d& center, double radius,
                            double friction, const std::string& name = "");
-    void addCapsuleCollider(Eigen::Vector3d start, Eigen::Vector3d end,
-                            double radius, double friction,
-                            const std::string& name = "");
+    void addCapsuleCollider(const Eigen::Vector3d& start,
+                            const Eigen::Vector3d& end, double radius,
+                            double friction, const std::string& name = "");
 
     void addMeshCollider(const std::string& path, double friction,
                          const std::string& name = "");

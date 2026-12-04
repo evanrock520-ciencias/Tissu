@@ -42,8 +42,8 @@ struct AeroFace {
  */
 class AerodynamicForce final : public Force {
 public:
-    AerodynamicForce(const std::vector<AeroFace>& faces,
-                     const Eigen::Vector3d& wind, double airDensity);
+    AerodynamicForce(const std::vector<AeroFace>& faces, Eigen::Vector3d wind,
+                     double airDensity);
 
     /**
      * @brief Computes aerodynamic pressure and accumulates in into each

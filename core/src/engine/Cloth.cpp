@@ -2,20 +2,27 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include "engine/Cloth.hpp"
+#include "math/Types.hpp"
 
+#include <algorithm>
+#include <map>
 #include <memory>
+#include <string>
+#include <utility>
 
 namespace Tissu {
 
-Cloth::Cloth(const std::string& name, std::shared_ptr<ClothMaterial> material)
-    : m_name(name), m_material(material) {}
+Cloth::Cloth(std::string name, std::shared_ptr<ClothMaterial> material)
+    : m_name(std::move(name)), m_material(std::move(material)) {}
 
 void Cloth::setName(const std::string& name) {
     m_name = name;
 }
 void Cloth::setMaterial(std::shared_ptr<ClothMaterial> material) {
-    m_material = material;
+    m_material = std::move(material);
 }
+// Grid coordinates consistently use row, column order.
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 void Cloth::setGridDimensions(int rows, int cols) {
     m_gridCols = cols;
     m_gridRows = rows;
@@ -42,11 +49,8 @@ bool Cloth::isClosed() const {
         edgeCount[{tri.b, tri.c}]++;
         edgeCount[{tri.c, tri.a}]++;
     }
-    for (const auto& [edge, count] : edgeCount)
-        if (count != 2)
-            return false;
-
-    return true;
+    return std::all_of(edgeCount.begin(), edgeCount.end(),
+                       [](const auto& entry) { return entry.second == 2; });
 }
 
 void Cloth::clear() {

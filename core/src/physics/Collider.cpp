@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include "physics/Collider.hpp"
+#include <Eigen/Geometry> // IWYU pragma: keep
 
 namespace Tissu {
 void Collider::transform(const Eigen::Vector3d& position,

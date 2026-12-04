@@ -2,7 +2,15 @@
 
 #include "io/OBJLoader.hpp"
 #include "math/Geometry.hpp"
+#include "math/Types.hpp"
+#include "physics/Collider.hpp"
 #include "physics/Particle.hpp"
+#include <Eigen/Geometry> // IWYU pragma: keep
+#include <array>
+#include <cstddef>
+#include <stdexcept>
+#include <string>
+#include <vector>
 
 namespace Tissu {
 

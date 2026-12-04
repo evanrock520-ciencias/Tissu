@@ -20,6 +20,8 @@ public:
         return m_adjacency[node];
     }
     [[nodiscard]] double getWeight(int node) const { return m_weights[node]; }
+    // Edges are undirected, so swapping the two endpoints is equivalent.
+    // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     [[nodiscard]] bool hasEdge(int i, int j) const {
         const auto& neighbors = m_adjacency[i];
         return std::find(neighbors.begin(), neighbors.end(), j) !=

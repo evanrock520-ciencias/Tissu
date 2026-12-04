@@ -3,10 +3,15 @@
 
 #include "physics/SphereCollider.hpp"
 
+#include "physics/Collider.hpp"
 #include "physics/Particle.hpp"
+#include <Eigen/Geometry> // IWYU pragma: keep
+#include <vector>
 
 namespace Tissu {
 
+// Keep the collider constructor used by C++ and Python.
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 SphereCollider::SphereCollider(const Eigen::Vector3d& center, double radius,
                                double friction)
     : m_center(center), m_radius(radius) {
@@ -15,6 +20,8 @@ SphereCollider::SphereCollider(const Eigen::Vector3d& center, double radius,
     setPrevPosition(center);
 }
 
+// The Collider virtual interface fixes the order of dt and thickness.
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 void SphereCollider::resolve(std::vector<Particle>& particles, double dt,
                              double thickness) {
     const double collisionRadius = m_radius + thickness;

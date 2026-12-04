@@ -2,13 +2,18 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include "physics/DistanceConstraint.hpp"
+#include "physics/Particle.hpp"
 
+#include <Eigen/Core> // IWYU pragma: keep
 #include <vector>
 
 namespace Tissu {
 
+// Keep the public distance constraint constructor.
+// NOLINTBEGIN(bugprone-easily-swappable-parameters)
 DistanceConstraint::DistanceConstraint(int idA, int idB, double restLength,
                                        double compliance)
+    // NOLINTEND(bugprone-easily-swappable-parameters)
     : m_idA(idA),
       m_idB(idB),
       m_restLength(restLength),

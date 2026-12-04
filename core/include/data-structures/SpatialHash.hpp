@@ -96,10 +96,23 @@ public:
         return m_occupiedCells;
     }
 
+    struct CellRange {
+        int start;
+        int end;
+    };
+
     /** @brief Returns the particle index range for a given hash slot. */
+    [[nodiscard]] CellRange getCellRange(int hashSlot) const {
+        return {m_cellStart[hashSlot], m_cellStart[hashSlot + 1]};
+    }
+
+    /** @brief Writes the particle index range to the caller's variables. */
+    // C++ callers can also request the range through output parameters.
+    // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     void getCellParticles(int hashSlot, int& outStart, int& outEnd) const {
-        outStart = m_cellStart[hashSlot];
-        outEnd = m_cellStart[hashSlot + 1];
+        const auto [start, end] = getCellRange(hashSlot);
+        outStart = start;
+        outEnd = end;
     }
 
     /** @return Particle indices sorted by hash slot (built during @ref build).

@@ -3,23 +3,30 @@
 
 #include "io/SceneLoader.hpp"
 
+#include <Eigen/Geometry> // IWYU pragma: keep
+#include <fstream>
 #include <iomanip>
+#include <ios>
+#include <memory>
+#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 #include "engine/Cloth.hpp"
 #include "engine/ClothMesh.hpp"
+#include "engine/World.hpp"
 #include "io/ConfigLoader.hpp"
 #include "io/OBJLoader.hpp"
 #include "math/Types.hpp"
-#include "nlohmann/detail/meta/type_traits.hpp"
-#include "utils/Logger.hpp"
 
 namespace Tissu {
 
-void SceneLoader::loadScene(const std::string& filepath, Solver& solver,
-                            World& world) {
+namespace {
+
+nlohmann::json readScene(const std::string& filepath) {
     std::ifstream file(filepath);
     if (!file.is_open())
         throw std::runtime_error("Could not open file: " + filepath);
@@ -34,6 +41,56 @@ void SceneLoader::loadScene(const std::string& filepath, Solver& solver,
 
     if (data["type"] != "scene")
         throw std::invalid_argument("The given JSON is not a valid scene.");
+
+    return data;
+}
+
+SceneHeader::FabricInfo readFabricInfo(const nlohmann::json& fabricData) {
+    SceneHeader::FabricInfo info;
+    info.name = fabricData.value("name", "cloth");
+    info.type = fabricData.value("type", "grid");
+    if (info.type == "mesh") {
+        info.source = std::filesystem::path(fabricData.value("path", "unknown"))
+                          .stem()
+                          .string();
+    } else if (info.type == "grid") {
+        info.rows = fabricData.value("rows", 0);
+        info.cols = fabricData.value("cols", 0);
+        info.spacing = fabricData.value("spacing", 0.0F);
+    }
+    info.material = "default_material";
+    if (const auto material = fabricData.find("material");
+        material != fabricData.end()) {
+        info.material =
+            material->is_string()
+                ? std::filesystem::path(material->get<std::string>())
+                      .stem()
+                      .string()
+                : "custom_material";
+    }
+    info.pin_mode = "none";
+    if (fabricData.contains("pins")) {
+        const auto& pins = fabricData.at("pins");
+        info.pin_mode = pins.value("mode", "none");
+    }
+    info.translation =
+        fabricData.contains("translation")
+            ? ConfigLoader::jsonToVector(fabricData.at("translation"))
+            : Eigen::Vector3d::Zero();
+    if (fabricData.contains("rotation")) {
+        const auto& r = fabricData.at("rotation");
+        info.rotation =
+            Eigen::Quaterniond(r[3].get<double>(), r[0].get<double>(),
+                               r[1].get<double>(), r[2].get<double>());
+    }
+    return info;
+}
+
+} // namespace
+
+void SceneLoader::loadScene(const std::string& filepath, Solver& solver,
+                            World& world) {
+    const auto data = readScene(filepath);
 
     if (data.contains("physics")) {
         const auto& physicsData = data.at("physics");
@@ -86,20 +143,18 @@ void SceneLoader::loadFabric(const nlohmann::json& fabric, Cloth& outCloth,
     if (fabric.contains("translation"))
         translation = ConfigLoader::jsonToVector(fabric.at("translation"));
     if (fabric.contains("rotation")) {
-        auto r = fabric.at("rotation");
+        const auto& r = fabric.at("rotation");
         rotation = Eigen::Quaterniond(r[3].get<double>(), r[0].get<double>(),
                                       r[1].get<double>(), r[2].get<double>());
     }
-
-    ClothMesh mesh;
 
     if (type == "grid") {
         const int rows = fabric.value("rows", 10);
         const int cols = fabric.value("cols", 10);
         const double spacing = fabric.value("spacing", 0.1);
 
-        mesh.initGrid(rows, cols, spacing, outCloth, solver, translation,
-                      rotation);
+        ClothMesh::initGrid(rows, cols, spacing, outCloth, solver, translation,
+                            rotation);
     } else if (type == "mesh") {
         const std::string path = fabric.value("path", "");
 
@@ -110,12 +165,12 @@ void SceneLoader::loadFabric(const nlohmann::json& fabric, Cloth& outCloth,
             throw std::runtime_error("SceneLoader: could not load OBJ: " +
                                      path);
 
-        mesh.buildFromMesh(positions, indices, outCloth, solver, path,
-                           translation, rotation);
+        ClothMesh::buildFromMesh(positions, indices, outCloth, solver, path,
+                                 translation, rotation);
     }
 
     if (fabric.contains("pins")) {
-        const auto pins = fabric.at("pins");
+        const auto& pins = fabric.at("pins");
         const auto mode = pins.value("mode", "none");
         const auto compliance = pins.value("compliance", 0.0);
         const auto threshold = pins.value("threshold", 0.1);
@@ -170,20 +225,7 @@ void SceneLoader::loadCollider(const nlohmann::json& collider, World& world) {
 }
 
 SceneHeader SceneLoader::getSceneHeader(const std::string& filepath) {
-    std::ifstream file(filepath);
-    if (!file.is_open())
-        throw std::runtime_error("Could not open file: " + filepath);
-
-    nlohmann::json data;
-    try {
-        data = nlohmann::json::parse(file);
-    } catch (const nlohmann::json::parse_error& e) {
-        throw std::runtime_error("Invalid JSON in " + filepath + ": " +
-                                 e.what());
-    }
-
-    if (data["type"] != "scene")
-        throw std::invalid_argument("The given JSON is not a valid scene.");
+    const auto data = readScene(filepath);
 
     SceneHeader header;
     if (data.contains("version")) {
@@ -204,44 +246,7 @@ SceneHeader SceneLoader::getSceneHeader(const std::string& filepath) {
         header.physics_preset = "default";
     }
     for (const auto& fabricData : data.at("fabrics")) {
-        SceneHeader::FabricInfo info;
-        info.name = fabricData.value("name", "cloth");
-        info.type = fabricData.value("type", "grid");
-        if (info.type == "mesh") {
-            info.source =
-                std::filesystem::path(fabricData.value("path", "unknown"))
-                    .stem()
-                    .string();
-        } else if (info.type == "grid") {
-            info.rows = fabricData.value("rows", 0);
-            info.cols = fabricData.value("cols", 0);
-            info.spacing = fabricData.value("spacing", 0.0F);
-        }
-        info.material =
-            fabricData.contains("material")
-                ? (fabricData["material"].is_string()
-                       ? std::filesystem::path(
-                             fabricData["material"].get<std::string>())
-                             .stem()
-                             .string()
-                       : "custom_material")
-                : "default_material";
-        info.pin_mode = "none";
-        if (fabricData.contains("pins")) {
-            const auto pins = fabricData.at("pins");
-            info.pin_mode = pins.value("mode", "none");
-        }
-        info.translation =
-            fabricData.contains("translation")
-                ? ConfigLoader::jsonToVector(fabricData.at("translation"))
-                : Eigen::Vector3d::Zero();
-        if (fabricData.contains("rotation")) {
-            auto r = fabricData.at("rotation");
-            info.rotation =
-                Eigen::Quaterniond(r[3].get<double>(), r[0].get<double>(),
-                                   r[1].get<double>(), r[2].get<double>());
-        }
-        header.fabrics.push_back(info);
+        header.fabrics.push_back(readFabricInfo(fabricData));
     }
 
     for (const auto& colliderData :

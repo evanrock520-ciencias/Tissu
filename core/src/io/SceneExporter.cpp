@@ -5,19 +5,26 @@
 
 #include <fstream>
 #include <memory>
+#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
+#include <stdexcept>
+#include <string>
 #include <vector>
 
 #include "engine/Cloth.hpp"
+#include "engine/World.hpp"
 #include "io/ConfigLoader.hpp"
 #include "math/Types.hpp"
 #include "physics/CapsuleCollider.hpp"
+#include "physics/Collider.hpp"
 #include "physics/MeshCollider.hpp"
 #include "physics/PlaneCollider.hpp"
 #include "physics/SphereCollider.hpp"
-#include "utils/Logger.hpp"
 
 namespace Tissu {
 
+// Keep the public scene export signature used by C++ and Python.
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 void SceneExporter::saveScene(const std::string& filepath,
                               const std::string& name, Solver& solver,
                               World& world) {

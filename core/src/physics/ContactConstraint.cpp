@@ -3,15 +3,21 @@
 
 #include "physics/ContactConstraint.hpp"
 
-#include <Eigen/Dense>
+#include <Eigen/Dense> // IWYU pragma: keep
+#include <algorithm>
+#include <cmath>
+#include <vector>
 
 #include "physics/Particle.hpp"
 
 namespace Tissu {
 
+// Keep the public contact constraint constructor.
+// NOLINTBEGIN(bugprone-easily-swappable-parameters)
 ContactConstraint::ContactConstraint(int idA, int idB, double thickness,
                                      double compliance, double staticFriction,
                                      double dynamicFriction)
+    // NOLINTEND(bugprone-easily-swappable-parameters)
     : m_idA(idA),
       m_idB(idB),
       m_thickness(thickness),

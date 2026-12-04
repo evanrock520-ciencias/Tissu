@@ -17,6 +17,7 @@
 #pragma once
 
 #include <cmath>
+#include <cstdint>
 #include <map>
 #include <memory>
 #include <string>
@@ -31,7 +32,7 @@ namespace Tissu {
  * @enum ClothTopology
  * @brief Describes the construction method of a cloth object.
  */
-enum class ClothTopology {
+enum class ClothTopology : std::uint8_t {
     Grid, ///< Procedurally generated uniform grid via @ref ClothMesh::initGrid.
     Mesh, ///< Topology loaded from a Wavefront OBJ file via @ref
           ///< ClothMesh::buildFromMesh.
@@ -51,7 +52,7 @@ enum class ClothTopology {
  */
 class Cloth {
 public:
-    Cloth(const std::string& name, std::shared_ptr<ClothMaterial> material);
+    Cloth(std::string name, std::shared_ptr<ClothMaterial> material);
 
     /**
      * @brief Returns the particle's ID using the rows and cols as parameters to

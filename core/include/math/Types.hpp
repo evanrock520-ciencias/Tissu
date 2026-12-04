@@ -17,6 +17,8 @@
 #pragma once
 
 #include <algorithm>
+#include <cstdint>
+#include <utility>
 
 #include "Eigen/Dense"
 
@@ -28,13 +30,17 @@ namespace Tissu {
  */
 struct Triangle {
     int a, b, c;
+    // The constructor follows the vertex winding order (a, b, c).
+    // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     Triangle(int a, int b, int c) : a(a), b(b), c(c) {}
 };
 
 struct Ray {
 public:
-    Ray(Eigen::Vector3d origin, Eigen::Vector3d direction)
-        : m_origin(origin), m_direction(direction.normalized()) {}
+    // Keep the public origin, direction constructor.
+    // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    Ray(Eigen::Vector3d origin, const Eigen::Vector3d& direction)
+        : m_origin(std::move(origin)), m_direction(direction.normalized()) {}
 
     [[nodiscard]] const Eigen::Vector3d& getOrigin() const { return m_origin; }
     [[nodiscard]] const Eigen::Vector3d& getDirection() const {
@@ -65,8 +71,11 @@ struct Edge {
  */
 struct ClothMaterial {
 public:
+    // The public C++ and Python constructors share this parameter order.
+    // NOLINTBEGIN(bugprone-easily-swappable-parameters)
     ClothMaterial(double density, double structuralCompliance,
                   double shearCompliance, double bendingCompliance)
+        // NOLINTEND(bugprone-easily-swappable-parameters)
         : m_density(density),
           m_structuralCompliance(structuralCompliance),
           m_shearCompliance(shearCompliance),
@@ -118,11 +127,13 @@ private:
                                 ///< range: [1e-4, 0.1].
 };
 
-enum PinMode { NONE, TOP_CORNERS, BY_HEIGHT };
+enum PinMode : std::uint8_t { NONE, TOP_CORNERS, BY_HEIGHT };
 
 struct Pin {
 public:
     Pin() = default;
+    // Keep the public pin constructor used by C++ and Python.
+    // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     Pin(const PinMode& mode, double compliance, double threshold)
         : m_mode(mode), m_compliance(compliance), m_threshold(threshold) {}
     [[nodiscard]] const PinMode& getPinMode() const { return m_mode; }

@@ -1,9 +1,14 @@
 #include "io/StateSerializer.hpp"
 
+#include <Eigen/Geometry> // IWYU pragma: keep
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <fstream>
+#include <ios>
+#include <iterator>
+#include <limits>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -19,23 +24,24 @@
 #include "physics/SphereCollider.hpp"
 #include "utils/Logger.hpp"
 
-static uint32_t buildCrcTable[256] = {};
-static bool crcTableReady = false;
-
 namespace Tissu {
+
+namespace {
+constexpr std::size_t CRC_OFFSET = 24;
+} // namespace
 
 bool StateSerializer::save(const std::string& path, Solver& solver,
                            World& world) {
     std::vector<uint8_t> buf;
-    buf.reserve(1024 * 1024);
+    buf.reserve(std::size_t{1024} * 1024);
 
     const auto write = [&](const void* data, size_t size) {
-        const uint8_t* ptr = reinterpret_cast<const uint8_t*>(data);
+        const auto* ptr = reinterpret_cast<const uint8_t*>(data);
         buf.insert(buf.end(), ptr, ptr + size);
     };
 
     // Header
-    write(MAGIC, 6);
+    write(MAGIC.data(), MAGIC.size());
     write(&VERSION, 1);
     write(&FLAGS, 1);
     uint32_t frame = solver.getCurrentFrame();
@@ -64,7 +70,7 @@ bool StateSerializer::save(const std::string& path, Solver& solver,
 
     // Colliders
     const auto& colliders = world.getColliders();
-    uint32_t colliderCount = static_cast<uint32_t>(colliders.size());
+    auto colliderCount = static_cast<uint32_t>(colliders.size());
     write(&colliderCount, sizeof(uint32_t));
 
     for (const auto& collider : colliders) {
@@ -81,7 +87,7 @@ bool StateSerializer::save(const std::string& path, Solver& solver,
         write(prevRot.coeffs().data(), 4 * sizeof(double));
 
         std::string name = collider->getName();
-        uint32_t nameLength = static_cast<uint32_t>(name.size());
+        auto nameLength = static_cast<uint32_t>(name.size());
         write(&nameLength, sizeof(uint32_t));
         if (nameLength > 0) {
             write(name.data(), nameLength);
@@ -137,7 +143,7 @@ bool StateSerializer::save(const std::string& path, Solver& solver,
 
     // Constraints
     const auto& constraints = solver.getConstraints();
-    uint32_t constraintsCount = static_cast<uint32_t>(constraints.size());
+    auto constraintsCount = static_cast<uint32_t>(constraints.size());
     write(&constraintsCount, sizeof(uint32_t));
 
     for (const auto& c : constraints) {
@@ -146,242 +152,195 @@ bool StateSerializer::save(const std::string& path, Solver& solver,
     }
 
     uint32_t crc = computeCRC32(buf.data(), buf.size());
-    memcpy(buf.data() + crcOffset, &crc, sizeof(uint32_t));
+    std::memcpy(buf.data() + crcOffset, &crc, sizeof(uint32_t));
 
     std::ofstream file(path, std::ios::binary);
     if (!file.is_open())
         throw std::runtime_error("Invalid directory.");
-    file.write(reinterpret_cast<const char*>(buf.data()), buf.size());
+    if (buf.size() >
+        static_cast<std::size_t>(std::numeric_limits<std::streamsize>::max()))
+        throw std::length_error("State is too large to write.");
+    file.write(reinterpret_cast<const char*>(buf.data()),
+               static_cast<std::streamsize>(buf.size()));
 
     return file.good();
 }
 
-bool StateSerializer::load(const std::string& path, Solver& solver,
-                           World& world) {
-    std::ifstream file(path, std::ios::binary);
-    if (!file.is_open())
-        throw std::runtime_error("File not found.");
+namespace {
 
-    std::vector<uint8_t> buf(std::istreambuf_iterator<char>(file), {});
-    if (buf.size() < 32)
-        return false;
+class StateReader {
+public:
+    StateReader(const std::vector<uint8_t>& bytes, std::size_t offset)
+        : m_bytes(bytes), m_offset(offset) {}
 
-    size_t cursor = 0;
-    const auto read = [&](void* dst, size_t size) -> bool {
-        if (cursor + size > buf.size())
+    bool skip(std::size_t size) {
+        if (size > m_bytes.size() - m_offset)
             return false;
-        memcpy(dst, buf.data() + cursor, size);
-        cursor += size;
+        m_offset += size;
         return true;
-    };
-
-    if (memcmp(buf.data(), MAGIC, 6) != 0) {
-        Logger::error("Invalid magic number.");
-        return false;
     }
 
-    constexpr size_t CRC_OFFSET = 24;
-    uint32_t storedCrc = 0;
-    memcpy(&storedCrc, buf.data() + CRC_OFFSET, sizeof(uint32_t));
-
-    memset(buf.data() + CRC_OFFSET, 0, sizeof(uint32_t));
-    const uint32_t computedCrc = computeCRC32(buf.data(), buf.size());
-    memcpy(buf.data() + CRC_OFFSET, &storedCrc, sizeof(uint32_t));
-
-    if (storedCrc != computedCrc) {
-        Logger::error("CRC mismatch.");
-        return false;
+    template <typename T> bool read(T& value) {
+        return readBytes(&value, sizeof(value));
     }
 
-    // Header
-    cursor = 6;
-    uint8_t version;
-    uint8_t flags;
-    uint32_t frame;
-    uint32_t count;
-    double time;
-
-    if (!read(&version, 1))
-        return false;
-    if (!read(&flags, 1))
-        return false;
-    if (!read(&frame, sizeof(uint32_t)))
-        return false;
-    if (!read(&time, sizeof(double)))
-        return false;
-    if (!read(&count, sizeof(uint32_t)))
-        return false;
-
-    solver.setCurrentFrame(frame);
-    solver.setCurrentTime(time);
-
-    cursor += sizeof(uint32_t);
-    cursor += sizeof(uint32_t);
-
-    if (version != VERSION) {
-        Logger::error("Version mismatch");
-        return false;
+    bool readVector(Eigen::Vector3d& value) {
+        return readBytes(value.data(), 3 * sizeof(double));
     }
 
-    // World
+    bool readRotation(Eigen::Quaterniond& value) {
+        return readBytes(value.coeffs().data(), 4 * sizeof(double));
+    }
+
+    bool readString(std::string& value) {
+        uint32_t size;
+        if (!read(size))
+            return false;
+        const auto start = m_offset;
+        if (!skip(size))
+            return false;
+        value.assign(reinterpret_cast<const char*>(m_bytes.data() + start),
+                     size);
+        return true;
+    }
+
+private:
+    bool readBytes(void* destination, std::size_t size) {
+        const auto start = m_offset;
+        if (!skip(size))
+            return false;
+        std::memcpy(destination, m_bytes.data() + start, size);
+        return true;
+    }
+
+    const std::vector<uint8_t>& m_bytes;
+    std::size_t m_offset;
+};
+
+bool loadWorldSettings(StateReader& reader, World& world) {
     Eigen::Vector3d gravity;
     Eigen::Vector3d wind;
     double density;
     double thickness;
-
-    if (!read(&gravity, 3 * sizeof(double)))
-        return false;
-    if (!read(&wind, 3 * sizeof(double)))
-        return false;
-    if (!read(&density, sizeof(double)))
-        return false;
-    if (!read(&thickness, sizeof(double)))
+    if (!reader.readVector(gravity) || !reader.readVector(wind) ||
+        !reader.read(density) || !reader.read(thickness))
         return false;
 
     world.setGravity(gravity);
     world.setWind(wind);
     world.setAirDensity(density);
     world.setThickness(thickness);
+    return true;
+}
 
-    // Colliders
-    uint32_t collidersCount;
-    if (!read(&collidersCount, sizeof(uint32_t)))
+bool loadColliderShape(StateReader& reader, Collider& collider, uint8_t type) {
+    switch (type) {
+    case 0: {
+        Eigen::Vector3d center;
+        double radius;
+        if (!reader.readVector(center) || !reader.read(radius))
+            return false;
+
+        auto* sphere = dynamic_cast<SphereCollider*>(&collider);
+        if (sphere == nullptr) {
+            Logger::error("Missing collider slot for sphere.");
+            return false;
+        }
+        sphere->setCenter(center);
+        sphere->setRadius(radius);
+        return true;
+    }
+    case 1: {
+        Eigen::Vector3d origin;
+        Eigen::Vector3d normal;
+        if (!reader.readVector(origin) || !reader.readVector(normal))
+            return false;
+
+        auto* plane = dynamic_cast<PlaneCollider*>(&collider);
+        if (plane == nullptr) {
+            Logger::error("Missing collider slot for plane.");
+            return false;
+        }
+        plane->setOrigin(origin);
+        plane->setNormal(normal);
+        return true;
+    }
+    case 2: {
+        Eigen::Vector3d start;
+        Eigen::Vector3d end;
+        double radius;
+        if (!reader.readVector(start) || !reader.readVector(end) ||
+            !reader.read(radius))
+            return false;
+
+        auto* capsule = dynamic_cast<CapsuleCollider*>(&collider);
+        if (capsule == nullptr) {
+            Logger::error("Missing collider slot for capsule.");
+            return false;
+        }
+        capsule->setStart(start);
+        capsule->setEnd(end);
+        capsule->setRadius(radius);
+        return true;
+    }
+    case 3: {
+        auto* mesh = dynamic_cast<MeshCollider*>(&collider);
+        if (mesh == nullptr) {
+            Logger::error("Missing collider slot for mesh.");
+            return false;
+        }
+        mesh->transform(mesh->getPosition(), mesh->getRotation());
+        return true;
+    }
+    default:
+        Logger::error("Unknown collider type in save file: " +
+                      std::to_string(type));
+        return false;
+    }
+}
+
+bool loadColliders(StateReader& reader, const World& world) {
+    uint32_t count;
+    if (!reader.read(count))
         return false;
     const auto& colliders = world.getColliders();
-
-    if (colliders.size() < collidersCount) {
-        Logger::error("Not enough collider slots: '" +
-                      std::to_string(collidersCount) + "' rather than '" +
-                      std::to_string(colliders.size()) + "'");
+    if (colliders.size() < count) {
+        Logger::error("Not enough collider slots: '" + std::to_string(count) +
+                      "' rather than '" + std::to_string(colliders.size()) +
+                      "'");
         return false;
     }
 
-    for (size_t idx = 0; idx < collidersCount; idx++) {
+    for (std::size_t i = 0; i < count; ++i) {
         Eigen::Vector3d pos;
-        Eigen::Vector3d prevPos;
         Eigen::Quaterniond rot;
+        Eigen::Vector3d prevPos;
         Eigen::Quaterniond prevRot;
-
-        if (!read(pos.data(), 3 * sizeof(double)))
-            return false;
-        if (!read(rot.coeffs().data(), 4 * sizeof(double)))
-            return false;
-        if (!read(prevPos.data(), 3 * sizeof(double)))
-            return false;
-        if (!read(prevRot.coeffs().data(), 4 * sizeof(double)))
-            return false;
-
-        uint32_t nameLength;
-        if (!read(&nameLength, sizeof(uint32_t)))
-            return false;
-        std::string name(nameLength, '\0');
-        if (nameLength > 0) {
-            if (!read(&name[0], nameLength))
-                return false;
-        }
-
+        std::string name;
         uint8_t type;
         double friction;
-        if (!read(&type, sizeof(uint8_t)))
+
+        if (!reader.readVector(pos) || !reader.readRotation(rot) ||
+            !reader.readVector(prevPos) || !reader.readRotation(prevRot) ||
+            !reader.readString(name) || !reader.read(type) ||
+            !reader.read(friction))
             return false;
-        if (!read(&friction, sizeof(double)))
+
+        auto& collider = *colliders[i];
+        collider.setPosition(pos);
+        collider.setRotation(rot);
+        collider.setPrevPosition(prevPos);
+        collider.setPrevRotation(prevRot);
+        collider.setName(name);
+        collider.setFriction(friction);
+
+        if (!loadColliderShape(reader, collider, type))
             return false;
-
-        colliders[idx]->setPosition(pos);
-        colliders[idx]->setRotation(rot);
-        colliders[idx]->setPrevPosition(prevPos);
-        colliders[idx]->setPrevRotation(prevRot);
-        colliders[idx]->setName(name);
-        colliders[idx]->setFriction(friction);
-
-        switch (type) {
-        case 0: {
-            Eigen::Vector3d center;
-            double radius;
-
-            if (!read(center.data(), 3 * sizeof(double)))
-                return false;
-            if (!read(&radius, sizeof(double)))
-                return false;
-
-            if (colliders.size() > idx &&
-                dynamic_cast<SphereCollider*>(colliders[idx].get())) {
-                auto* sphere =
-                    dynamic_cast<SphereCollider*>(colliders[idx].get());
-                sphere->setCenter(center);
-                sphere->setRadius(radius);
-            } else {
-                Logger::error("Missing collider slot for sphere.");
-                return false;
-            }
-            break;
-        }
-        case 1: {
-            Eigen::Vector3d origin;
-            Eigen::Vector3d normal;
-
-            if (!read(origin.data(), 3 * sizeof(double)))
-                return false;
-            if (!read(normal.data(), 3 * sizeof(double)))
-                return false;
-
-            if (colliders.size() > idx &&
-                dynamic_cast<PlaneCollider*>(colliders[idx].get())) {
-                auto* plane =
-                    dynamic_cast<PlaneCollider*>(colliders[idx].get());
-                plane->setOrigin(origin);
-                plane->setNormal(normal);
-            } else {
-                Logger::error("Missing collider slot for plane.");
-                return false;
-            }
-            break;
-        }
-        case 2: {
-            Eigen::Vector3d start;
-            Eigen::Vector3d end;
-            double radius;
-
-            if (!read(start.data(), 3 * sizeof(double)))
-                return false;
-            if (!read(end.data(), 3 * sizeof(double)))
-                return false;
-            if (!read(&radius, sizeof(double)))
-                return false;
-
-            if (colliders.size() > idx &&
-                dynamic_cast<CapsuleCollider*>(colliders[idx].get())) {
-                auto* capsule =
-                    dynamic_cast<CapsuleCollider*>(colliders[idx].get());
-                capsule->setStart(start);
-                capsule->setEnd(end);
-                capsule->setRadius(radius);
-            } else {
-                Logger::error("Missing collider slot for capsule.");
-                return false;
-            }
-            break;
-        }
-        case 3: {
-            if (colliders.size() > idx &&
-                dynamic_cast<MeshCollider*>(colliders[idx].get())) {
-                auto* mesh = dynamic_cast<MeshCollider*>(colliders[idx].get());
-                mesh->transform(pos, rot);
-            } else {
-                Logger::error("Missing collider slot for mesh.");
-                return false;
-            }
-            break;
-        }
-        default: {
-            Logger::error("Unknown collider type in save file: " +
-                          std::to_string(type));
-            return false;
-        }
-        }
     }
+    return true;
+}
 
-    // Particles
+bool loadParticles(StateReader& reader, Solver& solver, uint32_t count) {
     auto& particles = solver.getParticles();
     if (particles.size() != count) {
         Logger::error("Particles size mismatch: '" + std::to_string(count) +
@@ -390,69 +349,119 @@ bool StateSerializer::load(const std::string& path, Solver& solver,
         return false;
     }
 
-    for (size_t idx = 0; idx < count; ++idx) {
+    for (auto& particle : particles) {
         Eigen::Vector3d pos;
         Eigen::Vector3d oldPos;
         double invMass;
-
-        if (!read(pos.data(), 3 * sizeof(double)))
-            return false;
-        if (!read(oldPos.data(), 3 * sizeof(double)))
-            return false;
-        if (!read(&invMass, sizeof(double)))
+        if (!reader.readVector(pos) || !reader.readVector(oldPos) ||
+            !reader.read(invMass))
             return false;
 
-        particles[idx].setPosition(pos);
-        particles[idx].setOldPosition(oldPos);
-        particles[idx].setInverseMass(invMass);
-    }
-
-    // Constraints
-    uint32_t constraintsCount;
-
-    if (!read(&constraintsCount, sizeof(uint32_t)))
-        return false;
-
-    const auto& constraints = solver.getConstraints();
-    if (constraints.size() != constraintsCount) {
-        Logger::error("Constraints size mismatch: '" +
-                      std::to_string(constraintsCount) + "' rather than '" +
-                      std::to_string(constraints.size()) + "'");
-        return false;
-    }
-
-    for (size_t idx = 0; idx < constraintsCount; idx++) {
-        double lambda;
-        if (!read(&lambda, sizeof(double)))
-            return false;
-
-        constraints[idx]->setLambda(lambda);
+        particle.setPosition(pos);
+        particle.setOldPosition(oldPos);
+        particle.setInverseMass(invMass);
     }
     return true;
 }
 
-void StateSerializer::initCrcTable() {
-    if (crcTableReady)
-        return;
-    for (uint32_t idx = 0; idx < 256; idx++) {
-        uint32_t crc = idx;
-        for (int jdx = 0; jdx < 8; jdx++) {
-            if (crc & 1)
-                crc = (crc >> 1) ^ CRC32_POLY;
-            else
-                crc >>= 1;
-        }
-        buildCrcTable[idx] = crc;
+bool loadConstraints(StateReader& reader, const Solver& solver) {
+    uint32_t count;
+    if (!reader.read(count))
+        return false;
+    const auto& constraints = solver.getConstraints();
+    if (constraints.size() != count) {
+        Logger::error("Constraints size mismatch: '" + std::to_string(count) +
+                      "' rather than '" + std::to_string(constraints.size()) +
+                      "'");
+        return false;
     }
-    crcTableReady = true;
+
+    for (const auto& constraint : constraints) {
+        double lambda;
+        if (!reader.read(lambda))
+            return false;
+        constraint->setLambda(lambda);
+    }
+    return true;
 }
 
-uint32_t StateSerializer::computeCRC32(const uint8_t* data, size_t length) {
-    initCrcTable();
-    uint32_t crc = 0xFFFFFFFF;
-    for (size_t idx = 0; idx < length; idx++)
-        crc = (crc >> 8) ^ buildCrcTable[(crc ^ data[idx]) & 0xFF];
-    return crc ^ 0xFFFFFFFF;
+} // namespace
+
+bool StateSerializer::load(const std::string& path, Solver& solver,
+                           World& world) {
+    std::ifstream file(path, std::ios::binary);
+    if (!file.is_open())
+        throw std::runtime_error("File not found.");
+
+    std::vector<uint8_t> buf(std::istreambuf_iterator<char>(file), {});
+    if (buf.size() < HEADER_SIZE)
+        return false;
+
+    if (std::memcmp(buf.data(), MAGIC.data(), MAGIC.size()) != 0) {
+        Logger::error("Invalid magic number.");
+        return false;
+    }
+    if (!hasValidChecksum(buf)) {
+        Logger::error("CRC mismatch.");
+        return false;
+    }
+
+    StateReader reader(buf, MAGIC.size());
+    uint8_t version;
+    uint8_t flags;
+    uint32_t frame;
+    double time;
+    uint32_t count;
+    if (!reader.read(version) || !reader.read(flags) || !reader.read(frame) ||
+        !reader.read(time) || !reader.read(count) ||
+        !reader.skip(HEADER_SIZE - CRC_OFFSET))
+        return false;
+
+    if (frame > std::numeric_limits<int>::max())
+        return false;
+    solver.setCurrentFrame(static_cast<int>(frame));
+    solver.setCurrentTime(time);
+
+    if (version != VERSION) {
+        Logger::error("Version mismatch");
+        return false;
+    }
+
+    return loadWorldSettings(reader, world) && loadColliders(reader, world) &&
+           loadParticles(reader, solver, count) &&
+           loadConstraints(reader, solver);
+}
+
+uint32_t StateSerializer::computeCRC32(const uint8_t* data,
+                                       std::size_t length) {
+    static constexpr auto table = [] {
+        std::array<uint32_t, 256> entries{};
+        for (uint32_t i = 0; i < entries.size(); ++i) {
+            uint32_t crc = i;
+            for (int bit = 0; bit < 8; ++bit) {
+                if ((crc & 1U) != 0U)
+                    crc = (crc >> 1U) ^ CRC32_POLY;
+                else
+                    crc >>= 1U;
+            }
+            entries[i] = crc;
+        }
+        return entries;
+    }();
+
+    uint32_t crc = 0xFFFFFFFFU;
+    for (std::size_t i = 0; i < length; ++i)
+        crc = (crc >> 8U) ^ table[(crc ^ data[i]) & 0xFFU];
+    return crc ^ 0xFFFFFFFFU;
+}
+
+bool StateSerializer::hasValidChecksum(std::vector<uint8_t>& bytes) {
+    uint32_t storedCrc;
+    std::memcpy(&storedCrc, bytes.data() + CRC_OFFSET, sizeof(storedCrc));
+    std::memset(bytes.data() + CRC_OFFSET, 0, sizeof(storedCrc));
+    const auto computedCrc = computeCRC32(bytes.data(), bytes.size());
+    std::memcpy(bytes.data() + CRC_OFFSET, &storedCrc, sizeof(storedCrc));
+    return storedCrc == computedCrc;
 }
 
 bool StateSerializer::validate(const std::string& path) {
@@ -461,25 +470,9 @@ bool StateSerializer::validate(const std::string& path) {
         return false;
 
     std::vector<uint8_t> buf(std::istreambuf_iterator<char>(file), {});
-    if (buf.size() < 32)
-        return false;
-
-    if (memcmp(buf.data(), MAGIC, 6) != 0)
-        return false;
-
-    constexpr size_t CRC_OFFSET = 24;
-    uint32_t storedCrc = 0;
-    memcpy(&storedCrc, buf.data() + CRC_OFFSET, sizeof(uint32_t));
-
-    memset(buf.data() + CRC_OFFSET, 0, sizeof(uint32_t));
-    const uint32_t computedCrc = computeCRC32(buf.data(), buf.size());
-    memcpy(buf.data() + CRC_OFFSET, &storedCrc, sizeof(uint32_t));
-
-    if (storedCrc != computedCrc)
-        return false;
-
-    const uint8_t version = buf[6];
-    return version == VERSION;
+    return buf.size() >= HEADER_SIZE &&
+           std::memcmp(buf.data(), MAGIC.data(), MAGIC.size()) == 0 &&
+           hasValidChecksum(buf) && buf[MAGIC.size()] == VERSION;
 }
 
 StateInfo StateSerializer::getStateInfo(const std::string& path) {
@@ -487,15 +480,20 @@ StateInfo StateSerializer::getStateInfo(const std::string& path) {
     if (!file.is_open())
         throw std::runtime_error("File not found.");
 
-    std::vector<uint8_t> buf(std::istreambuf_iterator<char>(file), {});
-    if (buf.size() < 32)
+    std::array<uint8_t, HEADER_SIZE> header{};
+    if (!file.read(reinterpret_cast<char*>(header.data()), HEADER_SIZE))
         throw std::runtime_error("File too small");
 
     StateInfo info;
-    info.version = *reinterpret_cast<uint8_t*>(buf.data() + 6);
-    info.frame = *reinterpret_cast<uint32_t*>(buf.data() + 8);
-    info.timestamp = *reinterpret_cast<double*>(buf.data() + 12);
-    info.particleCount = *reinterpret_cast<uint32_t*>(buf.data() + 20);
+    info.version = header[MAGIC.size()];
+    std::memcpy(&info.frame, header.data() + 8, sizeof(info.frame));
+    std::memcpy(&info.timestamp, header.data() + 12, sizeof(info.timestamp));
+
+    uint32_t particleCount;
+    std::memcpy(&particleCount, header.data() + 20, sizeof(particleCount));
+    if (particleCount > std::numeric_limits<int>::max())
+        throw std::out_of_range("Particle count exceeds the supported range.");
+    info.particleCount = static_cast<int>(particleCount);
     return info;
 }
 

@@ -46,17 +46,6 @@ public:
     }
 
 private:
-    int buildRecursive(std::vector<Triangle>& tempTriangles,
-                       const std::vector<Eigen::Vector3d>& vertices, int start,
-                       int end);
-
-    void queryRecursive(int nodeIdx, const Eigen::Vector3d& point,
-                        double squaredRadius,
-                        std::vector<int>& outTriangles) const;
-    int closestRecursive(int nodeIdx, const Eigen::Vector3d& point,
-                         const std::vector<Eigen::Vector3d>& vertices,
-                         double& bestDistSq) const;
-
     std::vector<BVHNode> m_nodes;
     std::vector<Triangle> m_triangles;
     int m_rootIndex = -1;

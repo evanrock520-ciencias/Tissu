@@ -2,14 +2,19 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include "physics/BendingConstraint.hpp"
+#include "physics/Particle.hpp"
 
-#include <algorithm>
+#include <Eigen/Core> // IWYU pragma: keep
 #include <cmath>
+#include <vector>
 
 namespace Tissu {
 
+// Keep the constructor order of edge vertices, opposite vertices and
+// coefficients. NOLINTBEGIN(bugprone-easily-swappable-parameters)
 BendingConstraint::BendingConstraint(int idA, int idB, int idC, int idD,
                                      double restAngle, double compliance)
+    // NOLINTEND(bugprone-easily-swappable-parameters)
     : m_idA(idA), m_idB(idB), m_idC(idC), m_idD(idD), m_restAngle(restAngle) {
     m_compliance = compliance;
 }

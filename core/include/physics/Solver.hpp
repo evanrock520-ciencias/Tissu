@@ -77,8 +77,9 @@ public:
     }
 
     void addDistanceConstraint(int idA, int idB, double compliance);
-    void addBendingConstraint(int idA, int idB, int idC, int idD,
-                              double restAngle, double compliance);
+    void addBendingConstraint(int edgeStart, int edgeEnd, int firstOpposite,
+                              int secondOpposite, double restAngle,
+                              double compliance);
     double addVolumeConstraint(const std::vector<Triangle>& triangles,
                                const std::vector<Particle>& particles,
                                double compliance);
@@ -107,7 +108,7 @@ public:
 private:
     void step(World& world, double dt);
     void applyForces(World& world, double dt);
-    void solveSelfCollisions(double dt, double thickness);
+    void solveSelfCollisions(double dt, const World& world);
 
     void predictPositions(double dt);
     void solveConstraints(double dt);

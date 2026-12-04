@@ -16,6 +16,8 @@
 
 #pragma once
 
+#include <utility>
+
 #include "physics/Force.hpp"
 #include "physics/Particle.hpp"
 
@@ -43,8 +45,8 @@ public:
      *                Defaults to @f$ (0, -9.81, 0) @f$ in typical usage.
      *                Pass @f$ (0, 0, 0) @f$ to disable gravity at runtime.
      */
-    explicit GravityForce(const Eigen::Vector3d& gravity)
-        : m_gravity(gravity) {}
+    explicit GravityForce(Eigen::Vector3d gravity)
+        : m_gravity(std::move(gravity)) {}
 
     /**
      * @brief Accumulates the gravitational acceleration into each dynamic

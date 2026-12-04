@@ -3,7 +3,14 @@
 
 #include "engine/World.hpp"
 
+#include <Eigen/Geometry> // IWYU pragma: keep
+#include <array>
+#include <cstddef>
 #include <memory>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
 
 #include "io/OBJLoader.hpp"
 #include "physics/CapsuleCollider.hpp"
@@ -16,15 +23,15 @@ namespace Tissu {
 World::World() : m_gravity(0.0, -9.81, 0.0) {}
 
 void World::addCloth(std::shared_ptr<Cloth> cloth) {
-    m_cloths.push_back(cloth);
+    m_cloths.push_back(std::move(cloth));
 }
 
 void World::addCollider(std::shared_ptr<Collider> collider) {
-    m_colliders.push_back(collider);
+    m_colliders.push_back(std::move(collider));
 }
 
 void World::addForce(std::shared_ptr<Force> force) {
-    m_forces.push_back(force);
+    m_forces.push_back(std::move(force));
 }
 
 void World::clear() {
@@ -50,8 +57,8 @@ void World::addSphereCollider(const Eigen::Vector3d& center, double radius,
     m_colliders.push_back(collider);
 }
 
-void World::addCapsuleCollider(const Eigen::Vector3d start,
-                               const Eigen::Vector3d end, double radius,
+void World::addCapsuleCollider(const Eigen::Vector3d& start,
+                               const Eigen::Vector3d& end, double radius,
                                double friction, const std::string& name) {
     const auto collider =
         std::make_shared<CapsuleCollider>(radius, start, end, friction);

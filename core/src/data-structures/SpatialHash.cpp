@@ -3,27 +3,41 @@
 
 #include "data-structures/SpatialHash.hpp"
 
+#include <Eigen/Core> // IWYU pragma: keep
 #include <cmath>
 #include <cstddef>
+#include <limits>
+#include <stdexcept>
+#include <vector>
 
 #include "physics/Particle.hpp"
 #include "utils/Profiler.hpp"
 
 namespace Tissu {
 
+// Keep the public constructor taking a slot count and a cell size.
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 SpatialHash::SpatialHash(int tableSize, double cellSize)
     : m_cellSize(cellSize),
       m_invCellSize((cellSize > 1e-12) ? (1.0 / cellSize) : 1.0) {
-    int p2 = 1;
-    while (p2 < tableSize) {
-        p2 <<= 1;
+    const auto requestedSize =
+        tableSize > 0 ? static_cast<unsigned int>(tableSize) : 1U;
+    unsigned int slots = 1U;
+    while (slots < requestedSize) {
+        slots <<= 1U;
     }
-    m_tableSize = p2;
-    m_tableMask = static_cast<unsigned int>(p2 - 1);
+    if (slots > std::numeric_limits<int>::max())
+        throw std::length_error(
+            "Spatial hash table size exceeds the supported range.");
+
+    m_tableSize = static_cast<int>(slots);
+    m_tableMask = slots - 1U;
 }
 
 void SpatialHash::build(const std::vector<Particle>& particles) {
     TISSU_PROFILE_ZONE("SpatialHash Build");
+    if (particles.size() > std::numeric_limits<int>::max())
+        throw std::length_error("Too many particles for spatial hash indices.");
     m_cellStart.assign(m_tableSize + 1, 0);
     m_particleHashes.resize(particles.size());
     m_particleIndices.resize(particles.size());
@@ -63,7 +77,7 @@ void SpatialHash::build(const std::vector<Particle>& particles) {
     for (size_t i = 0; i < particles.size(); ++i) {
         const int hash = m_particleHashes[i];
         const int index = m_cellOffset[hash]++;
-        m_particleIndices[index] = i;
+        m_particleIndices[index] = static_cast<int>(i);
     }
 
     // Record every occupied hash slot together with the grid coords of its

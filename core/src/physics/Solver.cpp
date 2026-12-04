@@ -5,11 +5,14 @@
 
 #include <omp.h>
 
-#include <Eigen/Dense>
+#include <Eigen/Dense> // IWYU pragma: keep
 #include <algorithm>
 #include <memory>
+#include <utility>
+#include <vector>
 
 #include "engine/World.hpp"
+#include "math/Types.hpp"
 #include "physics/AttachmentConstraint.hpp"
 #include "physics/BendingConstraint.hpp"
 #include "physics/Collider.hpp"
@@ -64,13 +67,13 @@ void Solver::step(World& world, double dt) {
     for (const auto& collider : colliders)
         collider->resolve(m_particles, dt, world.getThickness());
 
-    solveSelfCollisions(dt, world.getThickness());
+    solveSelfCollisions(dt, world);
 }
 
 void Solver::predictPositions(double dt) {
     TISSU_PROFILE_ZONE("Predict Positions");
     const int size = static_cast<int>(m_particles.size());
-#pragma omp parallel for
+#pragma omp parallel for default(none) shared(size, dt)
     for (int i = 0; i < size; ++i) {
         m_particles[i].integrate(dt);
     }
@@ -79,7 +82,7 @@ void Solver::predictPositions(double dt) {
 int Solver::addParticle(const Particle& particle) {
     m_particles.push_back(particle);
     m_initialPositions.push_back(particle.getPosition());
-    m_adjList.push_back({});
+    m_adjList.emplace_back();
     return static_cast<int>(m_particles.size() - 1);
 }
 
@@ -120,14 +123,16 @@ void Solver::addDistanceConstraint(int idA, int idB, double compliance) {
     m_graphBuilt = false;
 }
 
-void Solver::addBendingConstraint(int idA, int idB, int idC, int idD,
-                                  double restAngle, double compliance) {
+void Solver::addBendingConstraint(int edgeStart, int edgeEnd, int firstOpposite,
+                                  int secondOpposite, double restAngle,
+                                  double compliance) {
     m_constraints.push_back(std::make_unique<BendingConstraint>(
-        idA, idB, idC, idD, restAngle, compliance));
-    addAdjacency(idA, idB);
-    addAdjacency(idB, idC);
-    addAdjacency(idA, idD);
-    addAdjacency(idB, idD);
+        edgeStart, edgeEnd, firstOpposite, secondOpposite, restAngle,
+        compliance));
+    addAdjacency(edgeStart, edgeEnd);
+    addAdjacency(edgeEnd, firstOpposite);
+    addAdjacency(edgeStart, secondOpposite);
+    addAdjacency(edgeEnd, secondOpposite);
     m_graphBuilt = false;
 }
 
@@ -142,7 +147,7 @@ void Solver::addAttach(int id, std::shared_ptr<Collider> collider,
                        const Eigen::Vector3d& localAnchor, double compliance,
                        double restLength) {
     m_attachments.push_back(std::make_unique<AttachmentConstraint>(
-        id, collider, localAnchor, compliance, restLength));
+        id, std::move(collider), localAnchor, compliance, restLength));
 }
 
 void Solver::addPin(int id, const Eigen::Vector3d& pos, double compliance) {
@@ -219,6 +224,8 @@ double Solver::addVolumeConstraint(const std::vector<Triangle>& triangles,
     return restVolume;
 }
 
+// Keep the public particle ID and mass arguments.
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 void Solver::addMassToParticle(int id, double mass) {
     Particle& pA = m_particles[id];
     pA.addMass(mass);
@@ -231,10 +238,8 @@ void Solver::solveConstraints(double dt) {
             constraint->solve(m_particles, dt);
     } else {
         for (const auto& batch : m_batches) {
-            const int batchSize = static_cast<int>(batch.size());
-#pragma omp parallel for
-            for (int i = 0; i < batchSize; ++i) {
-                const int idx = batch[i];
+#pragma omp parallel for default(none) shared(batch, dt)
+            for (const int idx : batch) {
                 m_constraints[idx]->solve(m_particles, dt);
             }
         }
@@ -262,26 +267,24 @@ void Solver::buildCollisionColorBatches() {
     }
 }
 
-void Solver::solveSelfCollisions(double dt, double thickness) {
+void Solver::solveSelfCollisions(double dt, const World& world) {
     TISSU_PROFILE_ZONE("Solve Self Collisions");
 
     buildCollisionColorBatches();
 
     const auto& particleIndices = m_spatialHash.getParticleIndices();
+    const double thickness = world.getThickness();
 
     // Process each color sequentially — cells within the same color in parallel
-    for (int color = 0; color < 8; ++color) {
-        const auto& batch = m_collisionColorBatches[color];
-        const int batchSize = static_cast<int>(batch.size());
-        if (batchSize == 0)
+    for (const auto& batch : m_collisionColorBatches) {
+        if (batch.empty())
             continue;
 
-#pragma omp parallel for schedule(dynamic, 4)
-        for (int c = 0; c < batchSize; ++c) {
-            const int hashSlot = batch[c];
-            int cellStart;
-            int cellEnd;
-            m_spatialHash.getCellParticles(hashSlot, cellStart, cellEnd);
+#pragma omp parallel for default(none) schedule(dynamic, 4) \
+    shared(batch, particleIndices, thickness, dt)
+        for (const int hashSlot : batch) {
+            const auto [cellStart, cellEnd] =
+                m_spatialHash.getCellRange(hashSlot);
 
             // Thread-local neighbor buffer
             std::vector<int> localNeighbors;
@@ -296,13 +299,10 @@ void Solver::solveSelfCollisions(double dt, double thickness) {
                 m_spatialHash.query(m_particles, pA.getPosition(), thickness,
                                     localNeighbors);
 
+                const auto& neighbors = m_adjList[i];
                 for (const int j : localNeighbors) {
-                    if (i >= j)
-                        continue;
-
-                    if (const auto& neighbors = m_adjList[i];
-                        std::binary_search(neighbors.begin(), neighbors.end(),
-                                           j))
+                    if (i >= j || std::binary_search(neighbors.begin(),
+                                                     neighbors.end(), j))
                         continue;
 
                     ContactConstraint contact(

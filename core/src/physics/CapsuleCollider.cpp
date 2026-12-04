@@ -3,8 +3,11 @@
 
 #include "physics/CapsuleCollider.hpp"
 
-#include <Eigen/Dense>
+#include <Eigen/Dense> // IWYU pragma: keep
+#include <cmath>
+#include <vector>
 
+#include "physics/Collider.hpp"
 #include "physics/Particle.hpp"
 
 namespace Tissu {
@@ -18,6 +21,8 @@ CapsuleCollider::CapsuleCollider(double radius, const Eigen::Vector3d& start,
     setPrevPosition(center);
 }
 
+// The Collider virtual interface fixes the order of dt and thickness.
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 void CapsuleCollider::resolve(std::vector<Particle>& particles, double dt,
                               double thickness) {
     const double collisionRadius = m_radius + thickness;

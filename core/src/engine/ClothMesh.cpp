@@ -3,24 +3,32 @@
 
 #include "engine/ClothMesh.hpp"
 
+#include <Eigen/Geometry> // IWYU pragma: keep
+#include <algorithm>
+#include <array>
 #include <cmath>
-#include <fstream>
+#include <cstddef>
 #include <map>
+#include <string>
 #include <vector>
 
 #include "engine/Cloth.hpp"
 #include "math/Types.hpp"
 #include "physics/Particle.hpp"
 #include "physics/Solver.hpp"
-#include "utils/Logger.hpp"
 
 namespace Tissu {
 
+// Keep the public grid factory signature used by C++ and Python.
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 void ClothMesh::initGrid(int rows, int cols, double spacing, Cloth& outCloth,
                          Solver& solver, const Eigen::Vector3d& translation,
                          const Eigen::Quaterniond& rotation) {
     std::vector<int> gridIndices;
-    gridIndices.reserve(rows * cols);
+    if (rows > 0 && cols > 0) {
+        gridIndices.reserve(static_cast<std::size_t>(rows) *
+                            static_cast<std::size_t>(cols));
+    }
     const auto mat = outCloth.getMaterial();
     const double stComp = mat->getStructuralCompliance();
     const double shComp = mat->getShearCompliance();
@@ -32,7 +40,7 @@ void ClothMesh::initGrid(int rows, int cols, double spacing, Cloth& outCloth,
     outCloth.setSpacing(spacing);
 
     const auto getLocalID = [&](int r, int c) {
-        return gridIndices[(r * cols) + c];
+        return gridIndices[(static_cast<std::size_t>(r) * cols) + c];
     };
 
     for (int r = 0; r < rows; r++) {
@@ -62,20 +70,21 @@ void ClothMesh::initGrid(int rows, int cols, double spacing, Cloth& outCloth,
             }
 
             if (r < rows - 1 && c < cols - 1) {
-                const int idA = getLocalID(r, c);
-                const int idB = getLocalID(r, c + 1);
-                const int idC = getLocalID(r + 1, c);
-                const int idD = getLocalID(r + 1, c + 1);
-                solver.addDistanceConstraint(idA, idD, shComp);
-                solver.addDistanceConstraint(idB, idC, shComp);
+                const int upperLeft = getLocalID(r, c);
+                const int upperRight = getLocalID(r, c + 1);
+                const int lowerLeft = getLocalID(r + 1, c);
+                const int lowerRight = getLocalID(r + 1, c + 1);
+                solver.addDistanceConstraint(upperLeft, lowerRight, shComp);
+                solver.addDistanceConstraint(upperRight, lowerLeft, shComp);
 
-                solver.addBendingConstraint(idA, idD, idB, idC, 0.0, beComp);
+                solver.addBendingConstraint(upperLeft, lowerRight, upperRight,
+                                            lowerLeft, 0.0, beComp);
 
-                outCloth.addVisualEdge(idA, idD);
-                outCloth.addVisualEdge(idB, idC);
+                outCloth.addVisualEdge(upperLeft, lowerRight);
+                outCloth.addVisualEdge(upperRight, lowerLeft);
 
-                outCloth.addTriangle(Triangle{idA, idB, idD});
-                outCloth.addTriangle(Triangle({idA, idD, idC}));
+                outCloth.addTriangle({upperLeft, upperRight, lowerRight});
+                outCloth.addTriangle({upperLeft, lowerRight, lowerLeft});
             }
         }
     }
@@ -91,7 +100,7 @@ void ClothMesh::buildFromMesh(const std::vector<Eigen::Vector3d>& positions,
                               Solver& solver, const std::string& meshPath,
                               const Eigen::Vector3d& translation,
                               const Eigen::Quaterniond& rotation) {
-    std::map<Edge, std::vector<int>> edgeToTriangles;
+    std::map<Edge, std::vector<std::size_t>> edgeToTriangles;
     std::vector<int> localToGlobal;
     localToGlobal.reserve(positions.size());
     outCloth.clear();
@@ -110,15 +119,15 @@ void ClothMesh::buildFromMesh(const std::vector<Eigen::Vector3d>& positions,
     }
 
     for (size_t i = 0; i < indices.size(); i += 3) {
-        int vA = localToGlobal[indices[i]];
-        int vB = localToGlobal[indices[i + 1]];
-        int vC = localToGlobal[indices[i + 2]];
+        const int vA = localToGlobal[indices[i]];
+        const int vB = localToGlobal[indices[i + 1]];
+        const int vC = localToGlobal[indices[i + 2]];
 
         outCloth.addTriangle({vA, vB, vC});
 
-        const int currentTriId = outCloth.getTriangles().size() - 1;
+        const auto currentTriId = outCloth.getTriangles().size() - 1;
 
-        const Edge edges[3] = {{vA, vB}, {vB, vC}, {vC, vA}};
+        const std::array edges = {Edge{vA, vB}, Edge{vB, vC}, Edge{vC, vA}};
         for (const auto& edge : edges) {
             if (edgeToTriangles.find(edge) == edgeToTriangles.end()) {
                 solver.addDistanceConstraint(edge.v1, edge.v2, stComp);
@@ -152,7 +161,7 @@ void ClothMesh::buildFromMesh(const std::vector<Eigen::Vector3d>& positions,
     computePhysicalAttributes(outCloth, solver);
 }
 
-int ClothMesh::getOppositeVertex(const Triangle& tri, int v1, int v2) const {
+int ClothMesh::getOppositeVertex(const Triangle& tri, int v1, int v2) {
     if (tri.a != v1 && tri.a != v2)
         return tri.a;
     if (tri.b != v1 && tri.b != v2)
@@ -161,7 +170,7 @@ int ClothMesh::getOppositeVertex(const Triangle& tri, int v1, int v2) const {
 }
 
 double ClothMesh::calculateInitialAngle(int id1, int id2, int id3, int id4,
-                                        const Solver& solver) const {
+                                        const Solver& solver) {
     const auto& particles = solver.getParticles();
 
     const Eigen::Vector3d& p1 = particles[id1].getPosition();
@@ -187,7 +196,7 @@ double ClothMesh::calculateInitialAngle(int id1, int id2, int id3, int id4,
     return std::acos(std::clamp(cosTheta, -1.0, 1.0));
 }
 
-void ClothMesh::computePhysicalAttributes(Cloth& cloth, Solver& solver) const {
+void ClothMesh::computePhysicalAttributes(Cloth& cloth, Solver& solver) {
     const auto& particles = solver.getParticles();
     const auto& triangles = cloth.getTriangles();
     const double density = cloth.getMaterial()->getDensity();
@@ -202,8 +211,7 @@ void ClothMesh::computePhysicalAttributes(Cloth& cloth, Solver& solver) const {
 
         const double area = 0.5 * v1.cross(v2).norm();
         double massPerVertex = (area * density) / 3.0;
-        if (massPerVertex < 0.001)
-            massPerVertex = 0.001;
+        massPerVertex = std::max(massPerVertex, 0.001);
 
         solver.addMassToParticle(triangle.a, massPerVertex);
         solver.addMassToParticle(triangle.b, massPerVertex);

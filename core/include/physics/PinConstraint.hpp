@@ -45,7 +45,7 @@ public:
      *                   Use 0.0 for a rigid pin, or a small positive value for
      * a soft anchor.
      */
-    PinConstraint(int particleId, const Eigen::Vector3d& pinPosition,
+    PinConstraint(int particleId, Eigen::Vector3d pinPosition,
                   double compliance);
 
     /**

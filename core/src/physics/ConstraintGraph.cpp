@@ -1,10 +1,12 @@
 #include "physics/ConstraintGraph.hpp"
 
-#include <cstddef>
+#include <algorithm>
+#include <memory>
 #include <random>
+#include <unordered_map>
 #include <vector>
 
-#include "utils/Logger.hpp"
+#include "physics/Constraint.hpp"
 
 namespace Tissu {
 
@@ -26,8 +28,9 @@ void ConstraintGraph::buildFrom(
     }
 
     for (const auto& [pid, constraintList] : particleToConstraints) {
-        for (int a = 0; a < (int)constraintList.size(); a++) {
-            for (int b = a + 1; b < (int)constraintList.size(); b++) {
+        for (int a = 0; a < static_cast<int>(constraintList.size()); a++) {
+            for (int b = a + 1; b < static_cast<int>(constraintList.size());
+                 b++) {
                 const int idx = constraintList[a];
                 const int jdx = constraintList[b];
 
@@ -53,7 +56,6 @@ std::vector<std::vector<int>> ConstraintGraph::colorBatches() {
     if (m_nodeCount == 0)
         return {{}};
 
-    std::vector<int> color(m_nodeCount, -1);
     std::vector<char> done(m_nodeCount, 0);
     std::vector<std::vector<int>> batches;
     int processedNodes = 0;
@@ -61,17 +63,17 @@ std::vector<std::vector<int>> ConstraintGraph::colorBatches() {
     while (processedNodes < m_nodeCount) {
         std::vector<int> currentBatch;
 
-#pragma omp parallel
+#pragma omp parallel default(none) shared(done, currentBatch, processedNodes)
         {
             std::vector<int> localBatch;
 #pragma omp for
             for (int idx = 0; idx < m_nodeCount; idx++) {
-                if (done[idx])
+                if (done[idx] != 0)
                     continue;
 
                 bool wins = true;
                 for (const int neighbor : neighbors(idx)) {
-                    if (!done[neighbor] &&
+                    if ((done[neighbor] == 0) &&
                         m_weights[neighbor] > m_weights[idx]) {
                         wins = false;
                         break;
@@ -85,9 +87,8 @@ std::vector<std::vector<int>> ConstraintGraph::colorBatches() {
 #pragma omp critical
             {
                 for (const int idx : localBatch) {
-                    if (!done[idx]) {
+                    if (done[idx] == 0) {
                         done[idx] = 1;
-                        color[idx] = (int)batches.size();
                         currentBatch.push_back(idx);
                         processedNodes++;
                     }

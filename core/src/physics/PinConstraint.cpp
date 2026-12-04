@@ -3,15 +3,17 @@
 
 #include "physics/PinConstraint.hpp"
 
-#include <Eigen/Dense>
+#include <Eigen/Dense> // IWYU pragma: keep
+#include <utility>
+#include <vector>
 
 #include "physics/Particle.hpp"
 
 namespace Tissu {
 
-PinConstraint::PinConstraint(int particleId, const Eigen::Vector3d& pinPosition,
+PinConstraint::PinConstraint(int particleId, Eigen::Vector3d pinPosition,
                              double compliance)
-    : m_particleId(particleId), m_pinPos(pinPosition) {
+    : m_particleId(particleId), m_pinPos(std::move(pinPosition)) {
     m_compliance = compliance;
 }
 

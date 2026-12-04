@@ -2,17 +2,20 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include "physics/AerodynamicForce.hpp"
+#include "physics/Particle.hpp"
 
+#include <Eigen/Core> // IWYU pragma: keep
 #include <omp.h>
 
 #include <cmath>
+#include <utility>
+#include <vector>
 
 namespace Tissu {
 
 AerodynamicForce::AerodynamicForce(const std::vector<AeroFace>& faces,
-                                   const Eigen::Vector3d& wind,
-                                   double airDensity)
-    : m_faces(faces), m_wind(wind), m_airDensity(airDensity) {}
+                                   Eigen::Vector3d wind, double airDensity)
+    : m_faces(faces), m_wind(std::move(wind)), m_airDensity(airDensity) {}
 
 void AerodynamicForce::apply(std::vector<Particle>& particles, double dt) {
     if (dt < 1e-6)
@@ -23,10 +26,9 @@ void AerodynamicForce::apply(std::vector<Particle>& particles, double dt) {
     const double gust = (std::sin(m_time * 5.0) * 0.5) + 0.5;
     const Eigen::Vector3d currentWind = m_wind * (1.0 + gust);
 
-#pragma omp parallel for
-    for (int i = 0; i < (int)m_faces.size(); i++) {
-        const auto& face = m_faces[i];
-
+    const auto& faces = m_faces;
+#pragma omp parallel for default(none) shared(faces, particles, dt, currentWind)
+    for (const auto& face : faces) {
         Particle& pA = particles[face.a];
         Particle& pB = particles[face.b];
         Particle& pC = particles[face.c];
