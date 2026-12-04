@@ -15,6 +15,7 @@ data/exports/
 *.abc
 *.usd
 *.diff
+*.pyi
 
 __pycache__/
 *.py[cod]
@@ -24,6 +25,7 @@ __pycache__/
 venv/
 .env/
 .venv/
+.env
 
 *.ini 
 *.duckdb
