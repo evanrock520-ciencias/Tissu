@@ -24,7 +24,10 @@ CheckOptions:
   readability-identifier-naming.NamespaceCase: CamelCase
   readability-identifier-naming.ClassCase: CamelCase
   readability-identifier-naming.StructCase: CamelCase
+  misc-include-cleaner.IgnoreHeaders: 'Eigen/src/Core/Matrix\.h;Eigen/src/Geometry/(AngleAxis|Quaternion)\.h'
   readability-identifier-naming.EnumCase: CamelCase
+  readability-identifier-naming.EnumConstantCase: CamelCase
+  readability-identifier-naming.EnumConstantIgnoredRegexp: '^[A-Z][A-Z0-9_]*$'
   readability-identifier-naming.TemplateParameterCase: CamelCase
   readability-identifier-naming.FunctionCase: camelBack
   readability-identifier-naming.FunctionIgnoredRegexp: '^bind_[a-z]+$'
