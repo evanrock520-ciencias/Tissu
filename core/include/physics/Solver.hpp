@@ -40,7 +40,7 @@ public:
 
     int addParticle(const Particle& p);
     void clear();
-    const std::vector<Particle>& getParticles() const;
+    [[nodiscard]] const std::vector<Particle>& getParticles() const;
     std::vector<Particle>& getParticles() { return m_particles; }
     void setParticleInverseMass(int id, double invMass);
     void addMassToParticle(int id, double mass);
@@ -57,26 +57,29 @@ public:
         m_dynamicFriction = friction;
     }
 
-    inline int getSubsteps() const { return m_substeps; }
-    inline int getIterations() const { return m_iterations; }
-    inline double getCollisionCompliance() const {
+    [[nodiscard]] int getSubsteps() const { return m_substeps; }
+    [[nodiscard]] int getIterations() const { return m_iterations; }
+    [[nodiscard]] double getCollisionCompliance() const {
         return m_collisionCompliance;
     }
-    inline int getParticleCount() const {
+    [[nodiscard]] int getParticleCount() const {
         return static_cast<int>(m_particles.size());
     }
-    inline int getCurrentFrame() const { return m_currentFrame; }
-    inline double getCurrentTime() const { return m_currentTime; }
-    inline const std::vector<std::unique_ptr<Constraint>>&
+    [[nodiscard]] int getCurrentFrame() const { return m_currentFrame; }
+    [[nodiscard]] double getCurrentTime() const { return m_currentTime; }
+    [[nodiscard]] const std::vector<std::unique_ptr<Constraint>>&
     getConstraints() const {
         return m_constraints;
     }
-    double getStaticFriction() const { return m_staticFriction; }
-    double getDynamicFriction() const { return m_dynamicFriction; }
+    [[nodiscard]] double getStaticFriction() const { return m_staticFriction; }
+    [[nodiscard]] double getDynamicFriction() const {
+        return m_dynamicFriction;
+    }
 
     void addDistanceConstraint(int idA, int idB, double compliance);
-    void addBendingConstraint(int idA, int idB, int idC, int idD,
-                              double restAngle, double compliance);
+    void addBendingConstraint(int edgeStart, int edgeEnd, int firstOpposite,
+                              int secondOpposite, double restAngle,
+                              double compliance);
     double addVolumeConstraint(const std::vector<Triangle>& triangles,
                                const std::vector<Particle>& particles,
                                double compliance);
@@ -105,7 +108,7 @@ public:
 private:
     void step(World& world, double dt);
     void applyForces(World& world, double dt);
-    void solveSelfCollisions(double dt, double thickness);
+    void solveSelfCollisions(double dt, const World& world);
 
     void predictPositions(double dt);
     void solveConstraints(double dt);
@@ -120,15 +123,15 @@ private:
     SpatialHash m_spatialHash;
     std::vector<int> m_neighborsBuffer;
 
-    int m_substeps;
-    int m_iterations;
-    double m_collisionCompliance;
-    double m_staticFriction;
-    double m_dynamicFriction;
+    int m_substeps{15};
+    int m_iterations{2};
+    double m_collisionCompliance{1e-9};
+    double m_staticFriction{0.3};
+    double m_dynamicFriction{0.3};
 
     ConstraintGraph m_graph;
     std::vector<std::vector<int>> m_batches;
-    bool m_graphBuilt;
+    bool m_graphBuilt{false};
     std::array<std::vector<int>, 8> m_collisionColorBatches;
 
     int m_currentFrame = 0;

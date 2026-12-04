@@ -42,8 +42,8 @@ struct AeroFace {
  */
 class AerodynamicForce final : public Force {
 public:
-    AerodynamicForce(const std::vector<AeroFace>& faces,
-                     const Eigen::Vector3d& wind, double airDensity);
+    AerodynamicForce(const std::vector<AeroFace>& faces, Eigen::Vector3d wind,
+                     double airDensity);
 
     /**
      * @brief Computes aerodynamic pressure and accumulates in into each
@@ -65,12 +65,12 @@ public:
      */
     void apply(std::vector<Particle>& particles, double dt) override;
 
-    inline const Eigen::Vector3d& getWind() const { return m_wind; }
-    inline double getAirDensity() const { return m_airDensity; }
+    [[nodiscard]] const Eigen::Vector3d& getWind() const { return m_wind; }
+    [[nodiscard]] double getAirDensity() const { return m_airDensity; }
 
-    inline void setWind(const Eigen::Vector3d& wind) { m_wind = wind; }
-    inline void setAirDensity(double density) { m_airDensity = density; }
-    inline void setFaces(AeroFace face) { m_faces.push_back(face); }
+    void setWind(const Eigen::Vector3d& wind) { m_wind = wind; }
+    void setAirDensity(double density) { m_airDensity = density; }
+    void setFaces(AeroFace face) { m_faces.push_back(face); }
 
 private:
     std::vector<AeroFace> m_faces; ///< Aerodynamic triangle faces.

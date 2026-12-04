@@ -45,7 +45,7 @@ void bind_io(py::module_& m) {
             [](const std::string& path) {
                 std::vector<Eigen::Vector3d> pos;
                 std::vector<int> indices;
-                bool success = Tissu::OBJLoader::load(path, pos, indices);
+                const bool success = Tissu::OBJLoader::load(path, pos, indices);
 
                 return std::make_tuple(success, pos, indices);
             },
@@ -93,69 +93,69 @@ void bind_io(py::module_& m) {
             "open",
             [](Tissu::AlembicExporter& self, const std::string& path,
                const std::vector<std::string>& names,
-               py::array_t<double> global_positions,
-               py::list global_indices_list, py::list particle_indices_list) {
-                if (names.size() != global_indices_list.size() ||
-                    names.size() != particle_indices_list.size()) {
+               py::array_t<double> globalPositions, py::list globalIndicesList,
+               py::list particleIndicesList) {
+                if (names.size() != globalIndicesList.size() ||
+                    names.size() != particleIndicesList.size()) {
                     throw std::runtime_error(
                         "names, global_indices_list, and particle_indices_list "
                         "must have the same length");
                 }
-                auto gp = global_positions.unchecked<2>();
+                const auto gp = globalPositions.unchecked<2>();
                 if (gp.shape(1) != 3) {
                     throw std::runtime_error(
                         "global_positions must have shape (N, 3)");
                 }
-                std::vector<Eigen::Vector3d> all_positions(gp.shape(0));
+                std::vector<Eigen::Vector3d> allPositions(gp.shape(0));
                 for (ssize_t j = 0; j < gp.shape(0); ++j) {
-                    all_positions[j] =
+                    allPositions[j] =
                         Eigen::Vector3d(gp(j, 0), gp(j, 1), gp(j, 2));
                 }
 
-                std::vector<std::vector<int>> all_global_indices;
-                std::vector<std::vector<int>> all_particle_indices;
-                all_global_indices.reserve(names.size());
-                all_particle_indices.reserve(names.size());
+                std::vector<std::vector<int>> allGlobalIndices;
+                std::vector<std::vector<int>> allParticleIndices;
+                allGlobalIndices.reserve(names.size());
+                allParticleIndices.reserve(names.size());
 
                 for (size_t i = 0; i < names.size(); ++i) {
-                    auto indices =
-                        global_indices_list[i].cast<py::array_t<int32_t>>();
-                    auto idx = indices.unchecked<1>();
+                    const auto indices =
+                        globalIndicesList[i].cast<py::array_t<int32_t>>();
+                    const auto idx = indices.unchecked<1>();
                     std::vector<int> iv(idx.shape(0));
                     for (ssize_t j = 0; j < idx.shape(0); ++j) {
                         iv[j] = idx(j);
                     }
-                    all_global_indices.push_back(std::move(iv));
+                    allGlobalIndices.push_back(std::move(iv));
 
-                    auto part_indices =
-                        particle_indices_list[i].cast<py::array_t<int32_t>>();
-                    auto pi = part_indices.unchecked<1>();
+                    const auto partIndices =
+                        particleIndicesList[i].cast<py::array_t<int32_t>>();
+                    const auto pi = partIndices.unchecked<1>();
                     std::vector<int> pv(pi.shape(0));
                     for (ssize_t j = 0; j < pi.shape(0); ++j) {
                         pv[j] = pi(j);
                     }
-                    all_particle_indices.push_back(std::move(pv));
+                    allParticleIndices.push_back(std::move(pv));
                 }
-                return self.open(path, names, all_positions, all_global_indices,
-                                 all_particle_indices);
+                return self.open(path, names, allPositions, allGlobalIndices,
+                                 allParticleIndices);
             },
             py::arg("path"), py::arg("names"), py::arg("global_positions"),
             py::arg("global_indices"), py::arg("particle_indices"))
         .def(
             "write_frame",
             [](Tissu::AlembicExporter& self,
-               py::array_t<double> global_positions, double time) {
-                auto gp = global_positions.unchecked<2>();
+               py::array_t<double> globalPositions, double time) {
+                const auto gp = globalPositions.unchecked<2>();
                 if (gp.shape(1) != 3) {
                     throw std::runtime_error(
                         "global_positions must have shape (N, 3)");
                 }
-                std::vector<Eigen::Vector3d> all_positions(gp.shape(0));
+                std::vector<Eigen::Vector3d> allPositions(gp.shape(0));
                 for (ssize_t j = 0; j < gp.shape(0); ++j) {
-                    all_positions[j] =
+                    allPositions[j] =
                         Eigen::Vector3d(gp(j, 0), gp(j, 1), gp(j, 2));
                 }
-                self.writeFrame(all_positions, time);
+                self.writeFrame(allPositions, time);
             },
             py::arg("global_positions"), py::arg("time"))
         .def("close", &Tissu::AlembicExporter::close);

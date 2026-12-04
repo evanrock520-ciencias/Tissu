@@ -5,19 +5,26 @@
 
 #include <fstream>
 #include <memory>
+#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
+#include <stdexcept>
+#include <string>
 #include <vector>
 
 #include "engine/Cloth.hpp"
+#include "engine/World.hpp"
 #include "io/ConfigLoader.hpp"
 #include "math/Types.hpp"
 #include "physics/CapsuleCollider.hpp"
+#include "physics/Collider.hpp"
 #include "physics/MeshCollider.hpp"
 #include "physics/PlaneCollider.hpp"
 #include "physics/SphereCollider.hpp"
-#include "utils/Logger.hpp"
 
 namespace Tissu {
 
+// Keep the public scene export signature used by C++ and Python.
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 void SceneExporter::saveScene(const std::string& filepath,
                               const std::string& name, Solver& solver,
                               World& world) {
@@ -66,10 +73,11 @@ void SceneExporter::saveFabrics(
             fabric["spacing"] = cloth->getSpacing();
         }
 
-        else if (cloth->isMesh())
+        else if (cloth->isMesh()) {
             fabric["path"] = cloth->getMeshPath();
+        }
 
-        std::shared_ptr<ClothMaterial> material = cloth->getMaterial();
+        const std::shared_ptr<ClothMaterial> material = cloth->getMaterial();
         fabric["material"]["density"] = material->getDensity();
         fabric["material"]["compliance"]["structural"] =
             material->getStructuralCompliance();
@@ -106,19 +114,20 @@ void SceneExporter::saveColliders(
     for (const auto& collider : colliders) {
         nlohmann::ordered_json cld;
 
-        if (auto* plane = dynamic_cast<PlaneCollider*>(collider.get())) {
+        if (const auto* plane = dynamic_cast<PlaneCollider*>(collider.get())) {
             cld["type"] = "plane";
             cld["origin"] = plane->getOrigin();
             cld["normal"] = plane->getNormal();
         }
 
-        else if (auto* sphere = dynamic_cast<SphereCollider*>(collider.get())) {
+        else if (const auto* sphere =
+                     dynamic_cast<SphereCollider*>(collider.get())) {
             cld["type"] = "sphere";
             cld["center"] = sphere->getCenter();
             cld["radius"] = sphere->getRadius();
         }
 
-        else if (auto* capsule =
+        else if (const auto* capsule =
                      dynamic_cast<CapsuleCollider*>(collider.get())) {
             cld["type"] = "capsule";
             cld["start"] = capsule->getStart();
@@ -126,7 +135,8 @@ void SceneExporter::saveColliders(
             cld["radius"] = capsule->getRadius();
         }
 
-        else if (auto* mesh = dynamic_cast<MeshCollider*>(collider.get())) {
+        else if (const auto* mesh =
+                     dynamic_cast<MeshCollider*>(collider.get())) {
             cld["type"] = "mesh";
             cld["path"] = mesh->getMeshPath();
         }

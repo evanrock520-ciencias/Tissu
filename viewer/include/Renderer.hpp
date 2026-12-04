@@ -16,12 +16,14 @@
 
 #pragma once
 #include <Eigen/Dense>
+#include <array>
 #include <string>
 #include <vector>
 
 #include "Shader.hpp"
 
 namespace Tissu {
+class PlaneCollider;
 class Solver;
 class World;
 namespace Viewer {
@@ -32,7 +34,7 @@ struct RenderMesh {
     unsigned int ebo = 0;
     std::vector<unsigned int> indices;
     std::string name;
-    float color[4] = {0.99f, 0.96f, 0.72f, 1.0f};
+    std::array<float, 4> color = {0.99F, 0.96F, 0.72F, 1.0F};
 };
 
 class Renderer {
@@ -48,7 +50,7 @@ public:
     void updateTopology();
 
     void updateColor(float* color);
-    void updateColor(size_t index, float* color);
+    void updateColor(size_t index, const float* color);
     void updateAmbient(float ambient);
     void updateDifusse(float difusse);
     void updateSheenAmount(float sheenAmount);
@@ -59,19 +61,19 @@ public:
     void clearClothMeshes();
     void addClothMesh(const std::string& name,
                       const std::vector<unsigned int>& indices);
-    inline const std::vector<RenderMesh>& getClothMeshes() const {
+    [[nodiscard]] const std::vector<RenderMesh>& getClothMeshes() const {
         return m_clothMeshes;
     }
-    inline std::vector<RenderMesh>& getClothMeshes() { return m_clothMeshes; }
+    std::vector<RenderMesh>& getClothMeshes() { return m_clothMeshes; }
 
-    inline void setIndices(const std::vector<unsigned int>& indices) {
+    void setIndices(const std::vector<unsigned int>& indices) {
         m_indices = indices;
         clearClothMeshes();
         addClothMesh("DefaultCloth", indices);
     }
-    inline void setShaderPath(const std::string& path) { m_shaderPath = path; }
-    inline void setShowColliders(bool v) { m_showColliders = v; }
-    inline bool getShowColliders() const { return m_showColliders; }
+    void setShaderPath(const std::string& path) { m_shaderPath = path; }
+    void setShowColliders(bool v) { m_showColliders = v; }
+    [[nodiscard]] bool getShowColliders() const { return m_showColliders; }
 
 private:
     Shader m_shader;
@@ -92,17 +94,16 @@ private:
     unsigned int m_debugEbo = 0;
 
     // Geometry builders for analytic colliders
-    void buildSphereLines(const Eigen::Vector3d& center, double radius,
-                          std::vector<float>& verts,
-                          std::vector<unsigned int>& indices);
-    void buildCapsuleLines(const Eigen::Vector3d& start,
-                           const Eigen::Vector3d& end, double radius,
-                           std::vector<float>& verts,
-                           std::vector<unsigned int>& indices);
-    void buildPlaneLines(const Eigen::Vector3d& origin,
-                         const Eigen::Vector3d& normal,
-                         std::vector<float>& verts,
-                         std::vector<unsigned int>& indices);
+    static void buildSphereLines(const Eigen::Vector3d& center, double radius,
+                                 std::vector<float>& verts,
+                                 std::vector<unsigned int>& indices);
+    static void buildCapsuleLines(const Eigen::Vector3d& start,
+                                  const Eigen::Vector3d& end, double radius,
+                                  std::vector<float>& verts,
+                                  std::vector<unsigned int>& indices);
+    static void buildPlaneLines(const PlaneCollider& plane,
+                                std::vector<float>& verts,
+                                std::vector<unsigned int>& indices);
 
     std::vector<RenderMesh> m_clothMeshes;
 };

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include "physics/Collider.hpp"
+#include <Eigen/Geometry> // IWYU pragma: keep
 
 namespace Tissu {
 void Collider::transform(const Eigen::Vector3d& position,
@@ -23,7 +24,7 @@ Eigen::Vector3d Collider::getAngularVelocity(double dt) const {
     if (dt <= 1e-6)
         return Eigen::Vector3d::Zero();
 
-    Eigen::Quaterniond deltaRot = m_rotation * m_prevRotation.conjugate();
+    const Eigen::Quaterniond deltaRot = m_rotation * m_prevRotation.conjugate();
     Eigen::AngleAxisd angleAxis(deltaRot);
 
     return angleAxis.axis() * angleAxis.angle() / dt;
@@ -31,8 +32,8 @@ Eigen::Vector3d Collider::getAngularVelocity(double dt) const {
 
 Eigen::Vector3d Collider::getVelocityAtPoint(const Eigen::Vector3d& point,
                                              double dt) const {
-    Eigen::Vector3d linearVel = getLinearVelocity(dt);
-    Eigen::Vector3d omega = getAngularVelocity(dt);
+    const Eigen::Vector3d linearVel = getLinearVelocity(dt);
+    const Eigen::Vector3d omega = getAngularVelocity(dt);
     return linearVel + omega.cross(point - m_position);
 }
 } // namespace Tissu

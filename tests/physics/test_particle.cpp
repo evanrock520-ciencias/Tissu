@@ -7,7 +7,7 @@ using namespace Tissu;
 TEST(Particle, InitialPosition) {
     Eigen::Vector3d expectedPos(1.0, 2.0, 3.0);
 
-    Particle p(expectedPos);
+    const Particle p(expectedPos);
 
     EXPECT_NEAR(p.getPosition().x(), expectedPos.x(), 1e-9);
     EXPECT_NEAR(p.getPosition().y(), expectedPos.y(), 1e-9);
@@ -15,7 +15,7 @@ TEST(Particle, InitialPosition) {
 }
 
 TEST(Particle, SetPositionUpdateCurrentPosition) {
-    Eigen::Vector3d initalPos(1.0, 2.0, 3.0);
+    const Eigen::Vector3d initalPos(1.0, 2.0, 3.0);
     Eigen::Vector3d expectedPos(4.0, 5.0, 6.0);
 
     Particle p(initalPos);
@@ -28,7 +28,7 @@ TEST(Particle, SetPositionUpdateCurrentPosition) {
 
 TEST(Particle, SetPositionPreserveOldPosition) {
     Eigen::Vector3d initalPos(1.0, 2.0, 3.0);
-    Eigen::Vector3d expectedPos(4.0, 5.0, 6.0);
+    const Eigen::Vector3d expectedPos(4.0, 5.0, 6.0);
 
     Particle p(initalPos);
     p.setPosition(expectedPos);
@@ -52,7 +52,7 @@ TEST(Particle, StaticParticleDoesNotChangePositionAfterIntegrate) {
 
 TEST(Particle, StaticParticleDoesNotChangePositionAfterApplyForces) {
     Eigen::Vector3d expectedPos(1.0, 2.0, 3.0);
-    Eigen::Vector3d force(10.0, 2.0, 5.0);
+    const Eigen::Vector3d force(10.0, 2.0, 5.0);
 
     Particle p(expectedPos);
     p.setInverseMass(0.0);
@@ -65,7 +65,7 @@ TEST(Particle, StaticParticleDoesNotChangePositionAfterApplyForces) {
 }
 
 TEST(Particle, AddMassUpdatesInverseMass) {
-    Eigen::Vector3d expectedPos(1.0, 2.0, 3.0);
+    const Eigen::Vector3d expectedPos(1.0, 2.0, 3.0);
 
     Particle p(expectedPos);
     p.setInverseMass(1.0);
@@ -75,7 +75,7 @@ TEST(Particle, AddMassUpdatesInverseMass) {
 }
 
 TEST(Particle, StaticParticlePreserveZeroMassAfterAddMass) {
-    Eigen::Vector3d expectedPos(1.0, 2.0, 3.0);
+    const Eigen::Vector3d expectedPos(1.0, 2.0, 3.0);
 
     Particle p(expectedPos);
     p.setInverseMass(0.0);
@@ -86,9 +86,9 @@ TEST(Particle, StaticParticlePreserveZeroMassAfterAddMass) {
 
 TEST(Particle, GravityAffectsParticlePosition) {
     Eigen::Vector3d initialPos(2.0, 20.0, 8.0);
-    Eigen::Vector3d gravity(0.0, -9.81, 0.0);
+    const Eigen::Vector3d gravity(0.0, -9.81, 0.0);
 
-    int iterations = 10;
+    constexpr int iterations = 10;
 
     Particle p(initialPos);
     p.setInverseMass(1.0);
@@ -101,8 +101,8 @@ TEST(Particle, GravityAffectsParticlePosition) {
 }
 
 TEST(Particle, SecondIntegrationHasBiggerVelocityThanTheFirstOne) {
-    Eigen::Vector3d initialPos(2.0, 20.0, 8.0);
-    Eigen::Vector3d gravity(0.0, -9.81, 0.0);
+    const Eigen::Vector3d initialPos(2.0, 20.0, 8.0);
+    const Eigen::Vector3d gravity(0.0, -9.81, 0.0);
 
     Particle p(initialPos);
     // First Integration
@@ -119,8 +119,8 @@ TEST(Particle, SecondIntegrationHasBiggerVelocityThanTheFirstOne) {
 }
 
 TEST(Particle, ClearForcesWorks) {
-    Eigen::Vector3d initialPos(2.0, 20.0, 8.0);
-    Eigen::Vector3d gravity(0.0, -9.81, 0.0);
+    const Eigen::Vector3d initialPos(2.0, 20.0, 8.0);
+    const Eigen::Vector3d gravity(0.0, -9.81, 0.0);
 
     Particle p(initialPos);
     p.addForce(gravity);

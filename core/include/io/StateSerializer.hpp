@@ -1,4 +1,6 @@
 #pragma once
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -27,14 +29,16 @@ public:
     static StateInfo getStateInfo(const std::string& path);
 
 private:
-    static constexpr uint8_t MAGIC[6] = {'T', 'I', 'S', 'S', 'U', '\0'};
+    static constexpr std::array<uint8_t, 6> MAGIC = {
+        'T', 'I', 'S', 'S', 'U', '\0',
+    };
     static constexpr uint8_t VERSION = 2;
     static constexpr uint8_t FLAGS = 0;
-    static constexpr size_t HEADER_SIZE = 32;
-    static constexpr uint32_t CRC32_POLY = 0xEDB88320;
+    static constexpr std::size_t HEADER_SIZE = 32;
+    static constexpr uint32_t CRC32_POLY = 0xEDB88320U;
 
-    static void initCrcTable();
-    static uint32_t computeCRC32(const uint8_t* data, size_t length);
+    static bool hasValidChecksum(std::vector<uint8_t>& bytes);
+    static uint32_t computeCRC32(const uint8_t* data, std::size_t length);
 };
 
 } // namespace Tissu

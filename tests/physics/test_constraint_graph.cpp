@@ -22,8 +22,8 @@ static std::vector<Particle> makeParticles(int count) {
 }
 
 TEST(ConstraintGraph, EmptyConstraintsProduceEmptyGraph) {
-    auto particles = makeParticles(20);
-    std::vector<std::unique_ptr<Constraint>> constraints;
+    const auto particles = makeParticles(20);
+    const std::vector<std::unique_ptr<Constraint>> constraints;
     ConstraintGraph graph;
     graph.buildFrom(constraints, 42);
 
@@ -32,7 +32,7 @@ TEST(ConstraintGraph, EmptyConstraintsProduceEmptyGraph) {
 }
 
 TEST(ConstraintGraph, SingleConstraintProducesOneNodeNoEdges) {
-    auto particles = makeParticles(2);
+    const auto particles = makeParticles(2);
     std::vector<std::unique_ptr<Constraint>> constraints;
     constraints.push_back(std::make_unique<DistanceConstraint>(0, 1, 1.0, 0.0));
 
@@ -44,7 +44,7 @@ TEST(ConstraintGraph, SingleConstraintProducesOneNodeNoEdges) {
 }
 
 TEST(ConstraintGraph, DisjointConstraintsHaveNoEdge) {
-    auto particles = makeParticles(4);
+    const auto particles = makeParticles(4);
     std::vector<std::unique_ptr<Constraint>> constraints;
     constraints.push_back(std::make_unique<DistanceConstraint>(0, 1, 1.0, 0.0));
     constraints.push_back(std::make_unique<DistanceConstraint>(2, 3, 1.0, 0.0));
@@ -57,7 +57,7 @@ TEST(ConstraintGraph, DisjointConstraintsHaveNoEdge) {
 }
 
 TEST(ConstraintGraph, SharedParticleCreatesEdge) {
-    auto particles = makeParticles(3);
+    const auto particles = makeParticles(3);
     std::vector<std::unique_ptr<Constraint>> constraints;
     constraints.push_back(std::make_unique<DistanceConstraint>(0, 1, 1.0, 0.0));
     constraints.push_back(std::make_unique<DistanceConstraint>(1, 2, 1.0, 0.0));
@@ -70,7 +70,7 @@ TEST(ConstraintGraph, SharedParticleCreatesEdge) {
 }
 
 TEST(ConstraintGraph, BendingAndDistanceSharingParticlesAreAdjacent) {
-    auto particles = makeParticles(6);
+    const auto particles = makeParticles(6);
     std::vector<std::unique_ptr<Constraint>> constraints;
     constraints.push_back(std::make_unique<DistanceConstraint>(0, 1, 1.0, 0.0));
     constraints.push_back(std::make_unique<DistanceConstraint>(0, 2, 1.0, 0.0));
@@ -102,9 +102,9 @@ TEST(ConstraintGraph, PinAndDistanceSharingParticleAreAdjacent) {
 }
 
 TEST(ConstraintGraph, VolumeConstraintIsIsolated) {
-    auto particles = makeParticles(10);
+    const auto particles = makeParticles(10);
     std::vector<std::unique_ptr<Constraint>> constraints;
-    std::vector<Triangle> triangles;
+    const std::vector<Triangle> triangles;
     constraints.push_back(
         std::make_unique<VolumeConstraint>(triangles, particles, 0.0));
 
@@ -116,31 +116,31 @@ TEST(ConstraintGraph, VolumeConstraintIsIsolated) {
 }
 
 TEST(ConstraintGraph, WeightInRange) {
-    auto particles = makeParticles(10);
-    std::vector<std::unique_ptr<Constraint>> constraints;
+    const auto particles = makeParticles(10);
+    const std::vector<std::unique_ptr<Constraint>> constraints;
 
     ConstraintGraph graph;
     graph.buildFrom(constraints, 42);
 
     for (int idx = 0; idx < graph.nodeCount(); idx++) {
-        double weight = graph.getWeight(idx);
+        const double weight = graph.getWeight(idx);
         EXPECT_TRUE(weight >= 0 && weight <= 1.0);
     }
 }
 
 TEST(ConstraintGraph, EmptyGraphTakesOneColor) {
-    auto particles = makeParticles(10);
-    std::vector<std::unique_ptr<Constraint>> constraints;
+    const auto particles = makeParticles(10);
+    const std::vector<std::unique_ptr<Constraint>> constraints;
 
     ConstraintGraph graph;
     graph.buildFrom(constraints, 42);
 
-    auto colors = graph.colorBatches();
+    const auto colors = graph.colorBatches();
     EXPECT_EQ(colors.size(), 1);
 }
 
 TEST(ConstraintGraph, K3GraphTakesThreeColors) {
-    auto particles = makeParticles(3);
+    const auto particles = makeParticles(3);
     std::vector<std::unique_ptr<Constraint>> constraints;
     constraints.push_back(std::make_unique<DistanceConstraint>(0, 1, 1.0, 0.0));
     constraints.push_back(std::make_unique<DistanceConstraint>(1, 2, 1.0, 0.0));
@@ -149,13 +149,13 @@ TEST(ConstraintGraph, K3GraphTakesThreeColors) {
     ConstraintGraph graph;
     graph.buildFrom(constraints, 42);
 
-    auto colors = graph.colorBatches();
+    const auto colors = graph.colorBatches();
     EXPECT_EQ(colors.size(), 3);
 }
 
 TEST(ConstraintGraph, EveryBatchIsAnIndependentSet) {
-    int size = 20;
-    auto particles = makeParticles(size);
+    constexpr int size = 20;
+    const auto particles = makeParticles(size);
     std::vector<std::unique_ptr<Constraint>> constraints;
     for (int idx = 0; idx < size - 3; idx++) {
         constraints.push_back(
@@ -169,7 +169,7 @@ TEST(ConstraintGraph, EveryBatchIsAnIndependentSet) {
     ConstraintGraph graph;
     graph.buildFrom(constraints, 42);
 
-    auto batches = graph.colorBatches();
+    const auto batches = graph.colorBatches();
     for (const auto& batch : batches) {
         for (size_t i = 0; i < batch.size(); ++i) {
             for (size_t j = i + 1; j < batch.size(); ++j) {
@@ -180,8 +180,8 @@ TEST(ConstraintGraph, EveryBatchIsAnIndependentSet) {
 }
 
 TEST(ConstraintGraph, NodesInBatchesEqualsTotalNodes) {
-    int size = 20;
-    auto particles = makeParticles(size);
+    constexpr int size = 20;
+    const auto particles = makeParticles(size);
     std::vector<std::unique_ptr<Constraint>> constraints;
     for (int idx = 0; idx < size - 3; idx++) {
         constraints.push_back(
@@ -197,7 +197,7 @@ TEST(ConstraintGraph, NodesInBatchesEqualsTotalNodes) {
 
     int nodeCount = 0;
 
-    auto batches = graph.colorBatches();
+    const auto batches = graph.colorBatches();
     for (const auto& batch : batches) {
         for (size_t i = 0; i < batch.size(); ++i)
             nodeCount++;

@@ -41,16 +41,16 @@ public:
      * @return true if the file was successfully created.
      */
     bool open(const std::string& path, const std::vector<std::string>& names,
-              const std::vector<Eigen::Vector3d>& global_positions,
-              const std::vector<std::vector<int>>& global_indices,
-              const std::vector<std::vector<int>>& particle_indices);
+              const std::vector<Eigen::Vector3d>& globalPositions,
+              const std::vector<std::vector<int>>& globalIndices,
+              const std::vector<std::vector<int>>& particleIndices);
 
     /**
      * @brief Writes a single simulation frame to the archive.
      * @param global_positions Current global vertex positions from the solver.
      * @param time The timestamp for this frame.
      */
-    void writeFrame(const std::vector<Eigen::Vector3d>& global_positions,
+    void writeFrame(const std::vector<Eigen::Vector3d>& globalPositions,
                     double time);
 
     /**

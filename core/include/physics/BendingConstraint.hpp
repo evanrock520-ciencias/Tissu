@@ -30,7 +30,7 @@ public:
 
     void solve(std::vector<Particle>& particles, double dt) override;
 
-    std::vector<int> getParticleIds() const override {
+    [[nodiscard]] std::vector<int> getParticleIds() const override {
         return {m_idA, m_idB, m_idC, m_idD};
     }
 

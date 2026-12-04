@@ -17,21 +17,21 @@ static void BM_Solver(benchmark::State& state) {
     World world;
     Solver solver;
 
-    auto material = std::make_shared<ClothMaterial>();
+    const auto material = std::make_shared<ClothMaterial>();
     const auto cloth = std::make_shared<Cloth>("test", material);
 
     ClothMesh mesh;
     mesh.initGrid(gridSize, gridSize, 0.05, *cloth, solver);
 
-    std::vector<Particle> initial = solver.getParticles();
+    const std::vector<Particle> initial = solver.getParticles();
 
-    auto gravity =
+    const auto gravity =
         std::make_shared<GravityForce>(Eigen::Vector3d(0.0, -9.81, 0.0));
 
     world.addForce(gravity);
     world.addCloth(cloth);
 
-    for (auto _ : state) {
+    for (const auto _ : state) {
         for (int idx = 0; idx < 300; idx++) {
             solver.update(world, 1.0 / 60.0);
         }

@@ -3,7 +3,9 @@
 
 #include "io/AlembicExporter.hpp"
 
-#include <memory>
+#include <Eigen/Core> // IWYU pragma: keep
+#include <string>
+#include <vector>
 
 #include "utils/Logger.hpp"
 
@@ -11,9 +13,11 @@ namespace Tissu {
 
 struct AlembicExporter::Impl {};
 
-AlembicExporter::AlembicExporter() : m_impl(std::make_unique<Impl>()) {}
+AlembicExporter::AlembicExporter() = default;
 AlembicExporter::~AlembicExporter() = default;
 
+// The Alembic-enabled build uses instance state behind the same API.
+// NOLINTNEXTLINE(readability-convert-member-functions-to-static)
 bool AlembicExporter::open(const std::string& path,
                            const std::vector<std::string>&,
                            const std::vector<Eigen::Vector3d>&,

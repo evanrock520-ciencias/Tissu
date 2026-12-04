@@ -20,13 +20,13 @@ TEST(Integration, SimulationRuns120FramesWithoutNaN) {
     World world;
     Solver solver;
 
-    auto material = std::make_shared<ClothMaterial>();
-    auto cloth = std::make_shared<Cloth>("test", material);
+    const auto material = std::make_shared<ClothMaterial>();
+    const auto cloth = std::make_shared<Cloth>("test", material);
 
     ClothMesh mesh;
     mesh.initGrid(50, 50, 0.1, *cloth, solver);
 
-    auto gravity =
+    const auto gravity =
         std::make_shared<GravityForce>(Eigen::Vector3d(0.0, -9.81, 0.0));
     world.addForce(gravity);
     world.addCloth(cloth);
@@ -45,15 +45,15 @@ TEST(Integration, ClothFallsUnderGravity) {
     World world;
     Solver solver;
 
-    auto material = std::make_shared<ClothMaterial>();
-    auto cloth = std::make_shared<Cloth>("test", material);
+    const auto material = std::make_shared<ClothMaterial>();
+    const auto cloth = std::make_shared<Cloth>("test", material);
 
     ClothMesh mesh;
     mesh.initGrid(50, 50, 0.05, *cloth, solver);
 
     std::vector<Particle> initial = solver.getParticles();
 
-    auto gravity =
+    const auto gravity =
         std::make_shared<GravityForce>(Eigen::Vector3d(0.0, -9.81, 0.0));
 
     world.addForce(gravity);
@@ -92,7 +92,7 @@ TEST_F(IntegrationIOTest, SaveSceneAndSaveState) {
     Solver solver;
     World world;
 
-    auto material = std::make_shared<ClothMaterial>();
+    const auto material = std::make_shared<ClothMaterial>();
     const auto cloth = std::make_shared<Cloth>("test", material);
 
     ClothMesh mesh;

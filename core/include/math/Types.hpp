@@ -17,6 +17,8 @@
 #pragma once
 
 #include <algorithm>
+#include <cstdint>
+#include <utility>
 
 #include "Eigen/Dense"
 
@@ -28,16 +30,22 @@ namespace Tissu {
  */
 struct Triangle {
     int a, b, c;
-    Triangle(int _a, int _b, int _c) : a(_a), b(_b), c(_c) {}
+    // The constructor follows the vertex winding order (a, b, c).
+    // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    Triangle(int a, int b, int c) : a(a), b(b), c(c) {}
 };
 
 struct Ray {
 public:
-    Ray(Eigen::Vector3d origin, Eigen::Vector3d direction)
-        : m_direction(direction.normalized()), m_origin(origin) {}
+    // Keep the public origin, direction constructor.
+    // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+    Ray(Eigen::Vector3d origin, const Eigen::Vector3d& direction)
+        : m_origin(std::move(origin)), m_direction(direction.normalized()) {}
 
-    inline const Eigen::Vector3d& getOrigin() const { return m_origin; }
-    inline const Eigen::Vector3d& getDirection() const { return m_direction; }
+    [[nodiscard]] const Eigen::Vector3d& getOrigin() const { return m_origin; }
+    [[nodiscard]] const Eigen::Vector3d& getDirection() const {
+        return m_direction;
+    }
 
 private:
     Eigen::Vector3d m_origin;
@@ -63,69 +71,78 @@ struct Edge {
  */
 struct ClothMaterial {
 public:
-    ClothMaterial(double _density, double _structuralCompliance,
-                  double _shearCompliance, double _bendingCompliance)
-        : density(_density),
-          structuralCompliance(_structuralCompliance),
-          shearCompliance(_shearCompliance),
-          bendingCompliance(_bendingCompliance) {}
+    // The public C++ and Python constructors share this parameter order.
+    // NOLINTBEGIN(bugprone-easily-swappable-parameters)
+    ClothMaterial(double density, double structuralCompliance,
+                  double shearCompliance, double bendingCompliance)
+        // NOLINTEND(bugprone-easily-swappable-parameters)
+        : m_density(density),
+          m_structuralCompliance(structuralCompliance),
+          m_shearCompliance(shearCompliance),
+          m_bendingCompliance(bendingCompliance) {}
 
     /**
      * @brief Defines the properties of a cloth material.
      *
      */
     ClothMaterial()
-        : density(0.1),
-          structuralCompliance(1e-6),
-          shearCompliance(1e-6),
-          bendingCompliance(0.01) {}
+        : m_density(0.1),
+          m_structuralCompliance(1e-6),
+          m_shearCompliance(1e-6),
+          m_bendingCompliance(0.01) {}
 
-    inline double getDensity() const { return density; }
-    inline double getStructuralCompliance() const {
-        return structuralCompliance;
+    [[nodiscard]] double getDensity() const { return m_density; }
+    [[nodiscard]] double getStructuralCompliance() const {
+        return m_structuralCompliance;
     }
-    inline double getShearCompliance() const { return shearCompliance; }
-    inline double getBendingCompliance() const { return bendingCompliance; }
+    [[nodiscard]] double getShearCompliance() const {
+        return m_shearCompliance;
+    }
+    [[nodiscard]] double getBendingCompliance() const {
+        return m_bendingCompliance;
+    }
 
-    inline void setDensity(double density) { this->density = density; }
-    inline void setStructuralCompliance(double structuralCompliance) {
-        this->structuralCompliance = structuralCompliance;
+    void setDensity(double density) { m_density = density; }
+    void setStructuralCompliance(double structuralCompliance) {
+        m_structuralCompliance = structuralCompliance;
     }
-    inline void setShearCompliance(double shearCompliance) {
-        this->shearCompliance = shearCompliance;
+    void setShearCompliance(double shearCompliance) {
+        m_shearCompliance = shearCompliance;
     }
-    inline void setBendingCompliance(double bendingCompliance) {
-        this->bendingCompliance = bendingCompliance;
+    void setBendingCompliance(double bendingCompliance) {
+        m_bendingCompliance = bendingCompliance;
     }
 
 private:
-    double density; ///< Mass per unit area in kg/m². Controls how heavy the
-                    ///< cloth feels under gravity.
+    double m_density; ///< Mass per unit area in kg/m². Controls how heavy the
+                      ///< cloth feels under gravity.
     double
-        structuralCompliance; ///< Resistance to stretching along edges. Lower
-                              ///< = less stretch. Typical range: [0, 1e-6].
-    double shearCompliance;   ///< Resistance to in-plane shearing (diagonal
+        m_structuralCompliance; ///< Resistance to stretching along edges. Lower
+                                ///< = less stretch. Typical range: [0, 1e-6].
+    double m_shearCompliance;   ///< Resistance to in-plane shearing (diagonal
                               ///< deformation). Lower = stiffer weave. Typical
                               ///< range: [0, 1e-6].
-    double bendingCompliance; ///< Resistance to folding between adjacent
-                              ///< triangles. Higher = softer drape. Typical
-                              ///< range: [1e-4, 0.1].
+    double m_bendingCompliance; ///< Resistance to folding between adjacent
+                                ///< triangles. Higher = softer drape. Typical
+                                ///< range: [1e-4, 0.1].
 };
 
-enum PinMode { NONE, TOP_CORNERS, BY_HEIGHT };
+enum PinMode : std::uint8_t { NONE, TOP_CORNERS, BY_HEIGHT };
 
 struct Pin {
 public:
-    Pin() : m_compliance(0.0), m_threshold(0.1), m_mode(NONE) {}
+    Pin() = default;
+    // Keep the public pin constructor used by C++ and Python.
+    // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     Pin(const PinMode& mode, double compliance, double threshold)
-        : m_compliance(compliance), m_mode(mode), m_threshold(threshold) {}
-    inline const PinMode& getPinMode() const { return m_mode; }
-    inline const double getCompliance() const { return m_compliance; }
-    inline const double getThreshold() const { return m_threshold; }
+        : m_mode(mode), m_compliance(compliance), m_threshold(threshold) {}
+    [[nodiscard]] const PinMode& getPinMode() const { return m_mode; }
+    [[nodiscard]] double getCompliance() const { return m_compliance; }
+    [[nodiscard]] double getThreshold() const { return m_threshold; }
 
-    inline void setPinMode(const PinMode& mode) { m_mode = mode; }
-    inline void setCompliance(double compliance) { m_compliance = compliance; }
-    inline void setThreshold(double threshold) { m_threshold = threshold; }
+    void setPinMode(const PinMode& mode) { m_mode = mode; }
+    void setCompliance(double compliance) { m_compliance = compliance; }
+    void setThreshold(double threshold) { m_threshold = threshold; }
 
 private:
     PinMode m_mode = NONE;

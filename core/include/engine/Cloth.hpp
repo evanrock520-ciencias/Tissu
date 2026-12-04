@@ -17,6 +17,7 @@
 #pragma once
 
 #include <cmath>
+#include <cstdint>
 #include <map>
 #include <memory>
 #include <string>
@@ -31,9 +32,9 @@ namespace Tissu {
  * @enum ClothTopology
  * @brief Describes the construction method of a cloth object.
  */
-enum class ClothTopology {
+enum class ClothTopology : std::uint8_t {
     Grid, ///< Procedurally generated uniform grid via @ref ClothMesh::initGrid.
-    Mesh  ///< Topology loaded from a Wavefront OBJ file via @ref
+    Mesh, ///< Topology loaded from a Wavefront OBJ file via @ref
           ///< ClothMesh::buildFromMesh.
 };
 
@@ -51,7 +52,7 @@ enum class ClothTopology {
  */
 class Cloth {
 public:
-    Cloth(const std::string& name, std::shared_ptr<ClothMaterial> material);
+    Cloth(std::string name, std::shared_ptr<ClothMaterial> material);
 
     /**
      * @brief Returns the particle's ID using the rows and cols as parameters to
@@ -61,8 +62,8 @@ public:
      * @param c The column of the particle.
      * @return int The particle's ID.
      */
-    inline int getParticleID(int r, int c) const {
-        int localIndex = r * m_gridCols + c;
+    [[nodiscard]] int getParticleID(int r, int c) const {
+        const int localIndex = (r * m_gridCols) + c;
         return m_particleIndices[localIndex];
     }
 
@@ -72,9 +73,7 @@ public:
      */
     void clear();
 
-    inline void addAeroFace(int a, int b, int c) {
-        m_faces.push_back({a, b, c});
-    }
+    void addAeroFace(int a, int b, int c) { m_faces.push_back({a, b, c}); }
     void addParticleId(int id);
     void addTriangle(const Triangle& tri);
     void addVisualEdge(unsigned int idA, unsigned int idB);
@@ -83,52 +82,58 @@ public:
     void setMaterial(std::shared_ptr<ClothMaterial> material);
     void setGridDimensions(int rows, int cols);
     void setTopology(ClothTopology topology);
-    inline void setRestVolume(double restVolume) { m_restVolume = restVolume; }
-    inline void setSpacing(double spacing) { m_spacing = spacing; }
-    inline void setPin(const Pin& pin) { m_pin = pin; }
-    inline void setMeshPath(const std::string& meshPath) {
-        m_meshPath = meshPath;
-    }
-    inline void setTranslation(const Eigen::Vector3d& translation) {
+    void setRestVolume(double restVolume) { m_restVolume = restVolume; }
+    void setSpacing(double spacing) { m_spacing = spacing; }
+    void setPin(const Pin& pin) { m_pin = pin; }
+    void setMeshPath(const std::string& meshPath) { m_meshPath = meshPath; }
+    void setTranslation(const Eigen::Vector3d& translation) {
         m_translation = translation;
     }
-    inline void setRotation(const Eigen::Quaterniond& rotation) {
+    void setRotation(const Eigen::Quaterniond& rotation) {
         m_rotation = rotation;
     }
 
-    inline const std::string& getName() const { return m_name; }
-    inline const ClothTopology getTopology() const { return m_topology; }
-    inline std::shared_ptr<ClothMaterial> getMaterial() const {
+    [[nodiscard]] const std::string& getName() const { return m_name; }
+    [[nodiscard]] ClothTopology getTopology() const { return m_topology; }
+    [[nodiscard]] std::shared_ptr<ClothMaterial> getMaterial() const {
         return m_material;
     }
-    inline const std::vector<int>& getParticleIndices() const {
+    [[nodiscard]] const std::vector<int>& getParticleIndices() const {
         return m_particleIndices;
     }
-    inline const std::vector<Triangle>& getTriangles() const {
+    [[nodiscard]] const std::vector<Triangle>& getTriangles() const {
         return m_triangles;
     }
-    inline const std::vector<unsigned int>& getVisualEdges() const {
+    [[nodiscard]] const std::vector<unsigned int>& getVisualEdges() const {
         return m_visualEdges;
     }
-    inline const std::vector<AeroFace>& getAeroFaces() const { return m_faces; }
-    inline const int getRows() const { return m_gridRows; }
-    inline const int getCols() const { return m_gridCols; }
-    inline const double getRestVolume() const { return m_restVolume; }
-    inline const double getSpacing() const { return m_spacing; }
-    inline const Pin& getPin() const { return m_pin; }
-    inline const std::string& getMeshPath() const { return m_meshPath; }
-    inline const Eigen::Vector3d& getTranslation() const {
+    [[nodiscard]] const std::vector<AeroFace>& getAeroFaces() const {
+        return m_faces;
+    }
+    [[nodiscard]] int getRows() const { return m_gridRows; }
+    [[nodiscard]] int getCols() const { return m_gridCols; }
+    [[nodiscard]] double getRestVolume() const { return m_restVolume; }
+    [[nodiscard]] double getSpacing() const { return m_spacing; }
+    [[nodiscard]] const Pin& getPin() const { return m_pin; }
+    [[nodiscard]] const std::string& getMeshPath() const { return m_meshPath; }
+    [[nodiscard]] const Eigen::Vector3d& getTranslation() const {
         return m_translation;
     }
-    inline const Eigen::Quaterniond& getRotation() const { return m_rotation; }
+    [[nodiscard]] const Eigen::Quaterniond& getRotation() const {
+        return m_rotation;
+    }
 
-    bool isGrid() const { return m_topology == ClothTopology::Grid; }
-    bool isMesh() const { return m_topology == ClothTopology::Mesh; }
-    bool isClosed() const;
+    [[nodiscard]] bool isGrid() const {
+        return m_topology == ClothTopology::Grid;
+    }
+    [[nodiscard]] bool isMesh() const {
+        return m_topology == ClothTopology::Mesh;
+    }
+    [[nodiscard]] bool isClosed() const;
 
 private:
     std::string m_name;
-    ClothTopology m_topology;
+    ClothTopology m_topology{ClothTopology::Mesh};
     std::string m_meshPath;
     std::map<Edge, int> m_edgeFaceCount;
     std::shared_ptr<ClothMaterial> m_material;
@@ -136,8 +141,8 @@ private:
     std::vector<Triangle> m_triangles;
     std::vector<unsigned int> m_visualEdges;
     std::vector<AeroFace> m_faces;
-    int m_gridRows;
-    int m_gridCols;
+    int m_gridRows{0};
+    int m_gridCols{0};
     double m_restVolume = INFINITY;
     double m_spacing;
     Eigen::Vector3d m_translation = Eigen::Vector3d::Zero();

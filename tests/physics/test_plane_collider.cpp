@@ -6,10 +6,10 @@ using namespace Tissu;
 
 TEST(PlaneCollider, ParticleUnderThePlaneMovesUpside) {
     Eigen::Vector3d origin(0.0, 0.0, 0.0);
-    Eigen::Vector3d normal(0.0, 1.0, 0.0);
+    const Eigen::Vector3d normal(0.0, 1.0, 0.0);
     PlaneCollider collider(origin, normal, 0.0);
 
-    Eigen::Vector3d initialPos(0.0, -1.0, 0.0);
+    const Eigen::Vector3d initialPos(0.0, -1.0, 0.0);
 
     std::vector<Particle> particles;
     particles.emplace_back(initialPos);
@@ -20,8 +20,8 @@ TEST(PlaneCollider, ParticleUnderThePlaneMovesUpside) {
 }
 
 TEST(PlaneCollider, ParticleUpsideDoesNotChangeItsPosition) {
-    Eigen::Vector3d origin(0.0, 0.0, 0.0);
-    Eigen::Vector3d normal(0.0, 1.0, 0.0);
+    const Eigen::Vector3d origin(0.0, 0.0, 0.0);
+    const Eigen::Vector3d normal(0.0, 1.0, 0.0);
     PlaneCollider collider(origin, normal, 0.0);
 
     Eigen::Vector3d initialPos(2.0, 8.0, 5.0);
@@ -37,11 +37,11 @@ TEST(PlaneCollider, ParticleUpsideDoesNotChangeItsPosition) {
 }
 
 TEST(PlaneCollider, ParticleInThicknessRadioChangesItsPosition) {
-    Eigen::Vector3d origin(0.0, 0.0, 0.0);
-    Eigen::Vector3d normal(0.0, 1.0, 0.0);
+    const Eigen::Vector3d origin(0.0, 0.0, 0.0);
+    const Eigen::Vector3d normal(0.0, 1.0, 0.0);
     PlaneCollider collider(origin, normal, 0.0);
 
-    Eigen::Vector3d initialPos(2.0, 2.0, 2.0);
+    const Eigen::Vector3d initialPos(2.0, 2.0, 2.0);
 
     std::vector<Particle> particles;
     particles.emplace_back(initialPos);
@@ -57,8 +57,8 @@ TEST(PlaneCollider, ParticleInThicknessRadioChangesItsPosition) {
 }
 
 TEST(PlaneCollider, FullFrictionCancelsTangentialVelocity) {
-    Eigen::Vector3d origin(0.0, 0.0, 0.0);
-    Eigen::Vector3d normal(0.0, 1.0, 0.0);
+    const Eigen::Vector3d origin(0.0, 0.0, 0.0);
+    const Eigen::Vector3d normal(0.0, 1.0, 0.0);
     PlaneCollider collider(origin, normal, 1.0);
 
     std::vector<Particle> particles;
@@ -67,9 +67,9 @@ TEST(PlaneCollider, FullFrictionCancelsTangentialVelocity) {
 
     collider.resolve(particles, 0.016, 0.0);
 
-    double velocityX =
+    const double velocityX =
         particles[0].getPosition().x() - particles[0].getOldPosition().x();
-    double velocityZ =
+    const double velocityZ =
         particles[0].getPosition().z() - particles[0].getOldPosition().z();
 
     EXPECT_NEAR(velocityX, 0.0, 1e-9);
@@ -77,8 +77,8 @@ TEST(PlaneCollider, FullFrictionCancelsTangentialVelocity) {
 }
 
 TEST(PlaneCollider, NoFrictionDoesNotChangeTangentialVelocity) {
-    Eigen::Vector3d origin(0.0, 0.0, 0.0);
-    Eigen::Vector3d normal(0.0, 1.0, 0.0);
+    const Eigen::Vector3d origin(0.0, 0.0, 0.0);
+    const Eigen::Vector3d normal(0.0, 1.0, 0.0);
     PlaneCollider collider(origin, normal, 0.0);
 
     std::vector<Particle> particles;
@@ -87,19 +87,19 @@ TEST(PlaneCollider, NoFrictionDoesNotChangeTangentialVelocity) {
 
     collider.resolve(particles, 0.016, 0.0);
 
-    double velocityX =
+    const double velocityX =
         particles[0].getPosition().x() - particles[0].getOldPosition().x();
 
     EXPECT_NEAR(velocityX, 1, 1e-9);
 }
 
 TEST(PlaneCollider, TransformChangesPositionAndNormal) {
-    Eigen::Vector3d origin(0.0, 0.0, 0.0);
-    Eigen::Vector3d normal(0.0, 1.0, 0.0);
+    const Eigen::Vector3d origin(0.0, 0.0, 0.0);
+    const Eigen::Vector3d normal(0.0, 1.0, 0.0);
     PlaneCollider collider(origin, normal, 0.0);
 
-    Eigen::Vector3d newPosition(1.0, 2.0, 3.0);
-    Eigen::Quaterniond newRotation(
+    const Eigen::Vector3d newPosition(1.0, 2.0, 3.0);
+    const Eigen::Quaterniond newRotation(
         Eigen::AngleAxisd(M_PI / 4, Eigen::Vector3d::UnitX()));
 
     collider.transform(newPosition, newRotation);

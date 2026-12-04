@@ -2,7 +2,15 @@
 
 #include "io/OBJLoader.hpp"
 #include "math/Geometry.hpp"
+#include "math/Types.hpp"
+#include "physics/Collider.hpp"
 #include "physics/Particle.hpp"
+#include <Eigen/Geometry> // IWYU pragma: keep
+#include <array>
+#include <cstddef>
+#include <stdexcept>
+#include <string>
+#include <vector>
 
 namespace Tissu {
 
@@ -52,11 +60,11 @@ void MeshCollider::transform(const Eigen::Vector3d& position,
 
 void MeshCollider::resolve(std::vector<Particle>& particles, double dt,
                            double thickness) {
-    Eigen::Vector3d linearVel = getLinearVelocity(dt);
-    Eigen::Vector3d omega = getAngularVelocity(dt);
+    const Eigen::Vector3d linearVel = getLinearVelocity(dt);
+    const Eigen::Vector3d omega = getAngularVelocity(dt);
 
     for (auto& particle : particles) {
-        int triIdx =
+        const int triIdx =
             m_bvh.closestTriangle(particle.getPosition(), m_worldVertices);
         if (triIdx == -1)
             continue;
@@ -66,32 +74,32 @@ void MeshCollider::resolve(std::vector<Particle>& particles, double dt,
         const Eigen::Vector3d& b = m_worldVertices[tri.b];
         const Eigen::Vector3d& c = m_worldVertices[tri.c];
 
-        Eigen::Vector3d cp =
+        const Eigen::Vector3d cp =
             closestPointOnTriangle(particle.getPosition(), a, b, c);
-        Eigen::Vector3d toParticle = particle.getPosition() - cp;
-        double distance = toParticle.norm();
+        const Eigen::Vector3d toParticle = particle.getPosition() - cp;
+        const double distance = toParticle.norm();
 
         if (distance <= thickness) {
-            Eigen::Vector3d normal = (distance > 1e-6)
-                                         ? toParticle.normalized()
-                                         : ((b - a).cross(c - a)).normalized();
+            const Eigen::Vector3d normal =
+                (distance > 1e-6) ? toParticle.normalized()
+                                  : (b - a).cross(c - a).normalized();
 
-            Eigen::Vector3d newPosition = cp + normal * thickness;
+            const Eigen::Vector3d newPosition = cp + normal * thickness;
             particle.setPosition(newPosition);
 
-            Eigen::Vector3d colliderVelocity =
+            const Eigen::Vector3d colliderVelocity =
                 linearVel + omega.cross(newPosition - m_position);
-            Eigen::Vector3d colliderDisplacement = colliderVelocity * dt;
-            Eigen::Vector3d particleDisplacement =
+            const Eigen::Vector3d colliderDisplacement = colliderVelocity * dt;
+            const Eigen::Vector3d particleDisplacement =
                 particle.getPosition() - particle.getOldPosition();
-            Eigen::Vector3d relDisplacement =
+            const Eigen::Vector3d relDisplacement =
                 particleDisplacement - colliderDisplacement;
 
-            double normalVelMag = relDisplacement.dot(normal);
-            Eigen::Vector3d normalVel = normal * normalVelMag;
-            Eigen::Vector3d tangentVel = relDisplacement - normalVel;
+            const double normalVelMag = relDisplacement.dot(normal);
+            const Eigen::Vector3d normalVel = normal * normalVelMag;
+            const Eigen::Vector3d tangentVel = relDisplacement - normalVel;
 
-            Eigen::Vector3d newVelocity =
+            const Eigen::Vector3d newVelocity =
                 normalVel + tangentVel * (1.0 - m_friction);
 
             particle.setOldPosition(particle.getPosition() - newVelocity);

@@ -9,7 +9,7 @@ using namespace Tissu;
 
 TEST(PinConstraint, ZeroComplianceMovesParticleToPinPositionInOneIteration) {
     Eigen::Vector3d pinPos(10.0, 1.0, 8.0);
-    Eigen::Vector3d initialPos(0.0, 2.0, 3.0);
+    const Eigen::Vector3d initialPos(0.0, 2.0, 3.0);
 
     std::vector<Particle> particles;
     particles.emplace_back(initialPos);
@@ -23,7 +23,7 @@ TEST(PinConstraint, ZeroComplianceMovesParticleToPinPositionInOneIteration) {
 }
 
 TEST(PinConstraint, StaticParticleStaysInTheSamePosition) {
-    Eigen::Vector3d pinPos(10.0, 1.0, 8.0);
+    const Eigen::Vector3d pinPos(10.0, 1.0, 8.0);
     Eigen::Vector3d initialPos(0.0, 2.0, 3.0);
 
     std::vector<Particle> particles;
@@ -40,13 +40,13 @@ TEST(PinConstraint, StaticParticleStaysInTheSamePosition) {
 
 TEST(PinConstraint, ConvergeToPinPosition) {
     Eigen::Vector3d pinPos(10.0, 1.0, 8.0);
-    Eigen::Vector3d initialPos(0.0, 2.0, 3.0);
+    const Eigen::Vector3d initialPos(0.0, 2.0, 3.0);
 
     std::vector<Particle> particles;
     particles.emplace_back(initialPos);
 
     PinConstraint constraint(0, pinPos, 0.0);
-    int iterations = 100;
+    constexpr int iterations = 100;
 
     for (int idx = 0; idx < iterations; idx++)
         constraint.solve(particles, 0.016);
@@ -57,13 +57,13 @@ TEST(PinConstraint, ConvergeToPinPosition) {
 }
 
 TEST(PinConstraint, LowerComplianceConvergeFasterToPinPosition) {
-    Eigen::Vector3d pinPos(10.0, 12.0, 8.0);
+    const Eigen::Vector3d pinPos(10.0, 12.0, 8.0);
     std::vector<Particle> particles;
 
     particles.emplace_back(Eigen::Vector3d(4.0, 4.0, 4.0));
     particles.emplace_back(Eigen::Vector3d(4.0, 4.0, 4.0));
 
-    int iterations = 5;
+    constexpr int iterations = 5;
 
     PinConstraint constraintA(0, pinPos, 0.2);
     PinConstraint constraintB(1, pinPos, 0.8);
@@ -74,8 +74,8 @@ TEST(PinConstraint, LowerComplianceConvergeFasterToPinPosition) {
     for (int idx = 0; idx < iterations; idx++)
         constraintB.solve(particles, 0.016);
 
-    double distanceA = (pinPos - particles[0].getPosition()).norm();
-    double distanceB = (pinPos - particles[1].getPosition()).norm();
+    const double distanceA = (pinPos - particles[0].getPosition()).norm();
+    const double distanceB = (pinPos - particles[1].getPosition()).norm();
 
     ASSERT_LT(distanceA, distanceB);
 }

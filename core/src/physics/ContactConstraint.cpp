@@ -3,15 +3,21 @@
 
 #include "physics/ContactConstraint.hpp"
 
-#include <Eigen/Dense>
+#include <Eigen/Dense> // IWYU pragma: keep
+#include <algorithm>
+#include <cmath>
+#include <vector>
 
 #include "physics/Particle.hpp"
 
 namespace Tissu {
 
+// Keep the public contact constraint constructor.
+// NOLINTBEGIN(bugprone-easily-swappable-parameters)
 ContactConstraint::ContactConstraint(int idA, int idB, double thickness,
                                      double compliance, double staticFriction,
                                      double dynamicFriction)
+    // NOLINTEND(bugprone-easily-swappable-parameters)
     : m_idA(idA),
       m_idB(idB),
       m_thickness(thickness),
@@ -41,7 +47,7 @@ void ContactConstraint::solve(std::vector<Particle>& particles, double dt) {
         return;
 
     const double dist = std::sqrt(distSq);
-    Eigen::Vector3d n = d / dist;
+    const Eigen::Vector3d n = d / dist;
 
     const double C = dist - m_thickness;
     const double deltaLambda = -C / (wSum + alphaHat);
@@ -64,10 +70,10 @@ void ContactConstraint::solve(std::vector<Particle>& particles, double dt) {
             const Eigen::Vector3d vRel = vA - vB;
             const Eigen::Vector3d vt = vRel - vRel.dot(n) * n;
 
-            if (const double vt_norm = vt.norm(); vt_norm > 1e-12) {
-                const double dv_mag =
-                    std::min(m_dynamicFriction * deltaLambda / dt, vt_norm);
-                const Eigen::Vector3d dv = -(vt / vt_norm) * dv_mag;
+            if (const double vtNorm = vt.norm(); vtNorm > 1e-12) {
+                const double dvMag =
+                    std::min(m_dynamicFriction * deltaLambda / dt, vtNorm);
+                const Eigen::Vector3d dv = -(vt / vtNorm) * dvMag;
 
                 pA.setOldPosition(pA.getOldPosition() - dv * (wA / wSum) * dt);
                 pB.setOldPosition(pB.getOldPosition() + dv * (wB / wSum) * dt);

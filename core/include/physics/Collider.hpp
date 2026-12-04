@@ -65,12 +65,12 @@ public:
     virtual void transform(const Eigen::Vector3d& position,
                            const Eigen::Quaterniond& rotation);
 
-    Eigen::Vector3d getLinearVelocity(double dt) const;
+    [[nodiscard]] Eigen::Vector3d getLinearVelocity(double dt) const;
 
-    Eigen::Vector3d getAngularVelocity(double dt) const;
+    [[nodiscard]] Eigen::Vector3d getAngularVelocity(double dt) const;
 
-    Eigen::Vector3d getVelocityAtPoint(const Eigen::Vector3d& point,
-                                       double dt) const;
+    [[nodiscard]] Eigen::Vector3d
+    getVelocityAtPoint(const Eigen::Vector3d& point, double dt) const;
 
     /**
      * @brief Configures the surface friction coefficient.
@@ -79,36 +79,38 @@ public:
      */
     void setFriction(double friction) { m_friction = friction; }
 
-    inline void setPosition(const Eigen::Vector3d& position) {
-        m_position = position;
-    }
-    inline void setRotation(const Eigen::Quaterniond& rotation) {
+    void setPosition(const Eigen::Vector3d& position) { m_position = position; }
+    void setRotation(const Eigen::Quaterniond& rotation) {
         m_rotation = rotation;
     }
 
-    inline void setPrevPosition(const Eigen::Vector3d& prevPosition) {
+    void setPrevPosition(const Eigen::Vector3d& prevPosition) {
         m_prevPosition = prevPosition;
     }
-    inline void setPrevRotation(const Eigen::Quaterniond& prevRotation) {
+    void setPrevRotation(const Eigen::Quaterniond& prevRotation) {
         m_prevRotation = prevRotation;
     }
 
-    inline void setName(const std::string& name) { m_name = name; }
+    void setName(const std::string& name) { m_name = name; }
 
     /** @return The current surface friction coefficient. */
-    inline double getFriction() const { return m_friction; }
+    [[nodiscard]] double getFriction() const { return m_friction; }
 
-    inline const Eigen::Vector3d& getPosition() const { return m_position; }
-    inline const Eigen::Quaterniond& getRotation() const { return m_rotation; }
+    [[nodiscard]] const Eigen::Vector3d& getPosition() const {
+        return m_position;
+    }
+    [[nodiscard]] const Eigen::Quaterniond& getRotation() const {
+        return m_rotation;
+    }
 
-    inline const Eigen::Vector3d& getPrevPosition() const {
+    [[nodiscard]] const Eigen::Vector3d& getPrevPosition() const {
         return m_prevPosition;
     }
-    inline const Eigen::Quaterniond& getPrevRotation() const {
+    [[nodiscard]] const Eigen::Quaterniond& getPrevRotation() const {
         return m_prevRotation;
     }
 
-    inline const std::string& getName() const { return m_name; }
+    [[nodiscard]] const std::string& getName() const { return m_name; }
 
 protected:
     /**

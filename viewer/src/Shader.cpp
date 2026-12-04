@@ -1,26 +1,30 @@
 #include "Shader.hpp"
 
+#include <Eigen/Core> // IWYU pragma: keep
 #include <glad/gl.h>
 
+#include <array>
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <utility>
 
 #include "utils/Logger.hpp"
 
-namespace Tissu {
+namespace Tissu::Viewer {
 
-namespace Viewer {
-
-Shader::Shader(const std::string& vertPath, const std::string& fragmentPath)
-    : m_fragmentPath(fragmentPath), m_vertPath(vertPath) {}
+// Keep the public vertex and fragment shader path constructor.
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+Shader::Shader(std::string vertPath, std::string fragmentPath)
+    : m_vertPath(std::move(vertPath)),
+      m_fragmentPath(std::move(fragmentPath)) {}
 
 bool Shader::init() {
     m_program = compile(m_vertPath, m_fragmentPath);
     return m_program != 0;
 }
 
-std::string Shader::loadFile(const std::string& path) const {
+std::string Shader::loadFile(const std::string& path) {
     std::ifstream file(path);
     if (!file.is_open()) {
         Logger::error("Could not open shader file: " + path);
@@ -34,8 +38,8 @@ std::string Shader::loadFile(const std::string& path) const {
 
 unsigned int Shader::compile(const std::string& vertPath,
                              const std::string& fragPath) {
-    std::string vCode = loadFile(vertPath);
-    std::string fCode = loadFile(fragPath);
+    const std::string vCode = loadFile(vertPath);
+    const std::string fCode = loadFile(fragPath);
     if (vCode.empty() || fCode.empty())
         return 0;
 
@@ -43,26 +47,28 @@ unsigned int Shader::compile(const std::string& vertPath,
     const char* fShaderCode = fCode.c_str();
 
     int success;
-    char infoLog[512];
+    std::array<char, 512> infoLog{};
 
-    unsigned int vertex = glCreateShader(GL_VERTEX_SHADER);
-    glShaderSource(vertex, 1, &vShaderCode, NULL);
+    const unsigned int vertex = glCreateShader(GL_VERTEX_SHADER);
+    glShaderSource(vertex, 1, &vShaderCode, nullptr);
     glCompileShader(vertex);
     glGetShaderiv(vertex, GL_COMPILE_STATUS, &success);
-    if (!success) {
-        glGetShaderInfoLog(vertex, 512, NULL, infoLog);
+    if (success == 0) {
+        glGetShaderInfoLog(vertex, static_cast<GLsizei>(infoLog.size()),
+                           nullptr, infoLog.data());
         Logger::error("Vertex Shader Compilation Failed: " +
-                      std::string(infoLog));
+                      std::string(infoLog.data()));
     }
 
-    unsigned int fragment = glCreateShader(GL_FRAGMENT_SHADER);
-    glShaderSource(fragment, 1, &fShaderCode, NULL);
+    const unsigned int fragment = glCreateShader(GL_FRAGMENT_SHADER);
+    glShaderSource(fragment, 1, &fShaderCode, nullptr);
     glCompileShader(fragment);
     glGetShaderiv(fragment, GL_COMPILE_STATUS, &success);
-    if (!success) {
-        glGetShaderInfoLog(fragment, 512, NULL, infoLog);
+    if (success == 0) {
+        glGetShaderInfoLog(fragment, static_cast<GLsizei>(infoLog.size()),
+                           nullptr, infoLog.data());
         Logger::error("Fragment Shader Compilation Failed: " +
-                      std::string(infoLog));
+                      std::string(infoLog.data()));
     }
 
     m_program = glCreateProgram();
@@ -70,9 +76,10 @@ unsigned int Shader::compile(const std::string& vertPath,
     glAttachShader(m_program, fragment);
     glLinkProgram(m_program);
     glGetProgramiv(m_program, GL_LINK_STATUS, &success);
-    if (!success) {
-        glGetProgramInfoLog(m_program, 512, NULL, infoLog);
-        Logger::error("Shader Linking Failed: " + std::string(infoLog));
+    if (success == 0) {
+        glGetProgramInfoLog(m_program, static_cast<GLsizei>(infoLog.size()),
+                            nullptr, infoLog.data());
+        Logger::error("Shader Linking Failed: " + std::string(infoLog.data()));
     }
 
     glDeleteShader(vertex);
@@ -85,7 +92,7 @@ void Shader::bind() const {
     glUseProgram(m_program);
 }
 
-void Shader::unbind() const {
+void Shader::unbind() {
     glUseProgram(0);
 }
 
@@ -115,6 +122,4 @@ void Shader::setMat4(const std::string& name,
     glUniformMatrix4fv(getUniformLocation(name), 1, GL_FALSE, value.data());
 }
 
-} // namespace Viewer
-
-} // namespace Tissu
+} // namespace Tissu::Viewer

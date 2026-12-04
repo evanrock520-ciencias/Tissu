@@ -25,16 +25,16 @@ namespace Tissu {
 class Particle;
 }
 
-namespace Tissu {
-namespace Viewer {
+namespace Tissu::Viewer {
 
 class Camera {
 public:
-    Camera(Eigen::Vector3f position = Eigen::Vector3f(0.0f, 5.0f, 15.0f),
-           Eigen::Vector3f target = Eigen::Vector3f(0.0f, 5.0f, 0.0f));
+    explicit Camera(Eigen::Vector3f position = Eigen::Vector3f(0.0F, 5.0F,
+                                                               15.0F),
+                    Eigen::Vector3f target = Eigen::Vector3f(0.0F, 5.0F, 0.0F));
 
-    Eigen::Matrix4f getViewMatrix() const;
-    Eigen::Matrix4f getProjectionMatrix() const;
+    [[nodiscard]] Eigen::Matrix4f getViewMatrix() const;
+    [[nodiscard]] Eigen::Matrix4f getProjectionMatrix() const;
 
     void handleMouse(float xoffset, float yoffset);
     void handleZoom(float yoffset);
@@ -42,9 +42,9 @@ public:
     Ray screenToWorldRay(float mouseX, float mouseY, int screenWidth,
                          int screenHeight);
 
-    void inline setAspectRatio(float ratio) { m_aspectRatio = ratio; }
+    void setAspectRatio(float ratio) { m_aspectRatio = ratio; }
 
-    Eigen::Vector3f inline getPosition() const { return m_position; }
+    [[nodiscard]] Eigen::Vector3f getPosition() const { return m_position; }
 
 private:
     void updateCameraVectors();
@@ -58,11 +58,10 @@ private:
     float m_pitch;
     float m_distance;
 
-    float m_fov;
-    float m_aspectRatio;
-    float m_near;
-    float m_far;
+    float m_fov{45.0F};
+    float m_aspectRatio{1.77F};
+    float m_near{0.1F};
+    float m_far{1000.0F};
 };
 
-} // namespace Viewer
-} // namespace Tissu
+} // namespace Tissu::Viewer

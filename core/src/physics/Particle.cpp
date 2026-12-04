@@ -2,19 +2,19 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include "physics/Particle.hpp"
+#include <Eigen/Core> // IWYU pragma: keep
 
 namespace Tissu {
 
 Particle::Particle(const Eigen::Vector3d& pos)
     : m_position(pos),
       m_oldPosition(pos),
-      m_acceleration(Eigen::Vector3d::Zero()),
-      inverseMass(1.0) {}
+      m_acceleration(Eigen::Vector3d::Zero()) {}
 
 void Particle::addForce(const Eigen::Vector3d& force) {
-    const double fx = force.x() * inverseMass;
-    const double fy = force.y() * inverseMass;
-    const double fz = force.z() * inverseMass;
+    const double fx = force.x() * m_inverseMass;
+    const double fy = force.y() * m_inverseMass;
+    const double fz = force.z() * m_inverseMass;
 
 #pragma omp atomic
     m_acceleration[0] += fx;
@@ -29,14 +29,14 @@ void Particle::clearForces() {
 }
 
 void Particle::integrate(double deltaTime) {
-    if (inverseMass <= 0.0) {
+    if (m_inverseMass <= 0.0) {
         m_acceleration = Eigen::Vector3d::Zero();
         m_oldPosition = m_position;
         return;
     }
 
-    Eigen::Vector3d velocity = (m_position - m_oldPosition) * m_damping;
-    Eigen::Vector3d currentPos = m_position;
+    const Eigen::Vector3d velocity = (m_position - m_oldPosition) * m_damping;
+    const Eigen::Vector3d currentPos = m_position;
 
     m_position =
         m_position + velocity + m_acceleration * (deltaTime * deltaTime);
@@ -50,7 +50,7 @@ void Particle::setPosition(const Eigen::Vector3d& newPosition) {
 }
 
 void Particle::setInverseMass(double invMass) {
-    inverseMass = invMass;
+    m_inverseMass = invMass;
 }
 
 void Particle::setOldPosition(const Eigen::Vector3d& newOldPosition) {
@@ -58,12 +58,12 @@ void Particle::setOldPosition(const Eigen::Vector3d& newOldPosition) {
 }
 
 void Particle::addMass(double mass) {
-    if (inverseMass == 0.0)
+    if (m_inverseMass == 0.0)
         return;
 
-    double currentMass = 1.0 / inverseMass;
+    double currentMass = 1.0 / m_inverseMass;
     currentMass += mass;
-    inverseMass = 1.0 / currentMass;
+    m_inverseMass = 1.0 / currentMass;
 }
 
 } // namespace Tissu

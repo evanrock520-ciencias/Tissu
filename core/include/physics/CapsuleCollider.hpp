@@ -29,9 +29,9 @@ public:
     void resolve(std::vector<Particle>& particles, double dt,
                  double thickness) override;
 
-    inline double getRadius() const { return m_radius; }
-    inline const Eigen::Vector3d& getStart() const { return m_start; }
-    inline const Eigen::Vector3d& getEnd() const { return m_end; }
+    [[nodiscard]] double getRadius() const { return m_radius; }
+    [[nodiscard]] const Eigen::Vector3d& getStart() const { return m_start; }
+    [[nodiscard]] const Eigen::Vector3d& getEnd() const { return m_end; }
 
     void transform(const Eigen::Vector3d& position,
                    const Eigen::Quaterniond& rotation) override;

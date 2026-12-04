@@ -4,6 +4,7 @@
 #include "utils/Logger.hpp"
 
 #include <iostream>
+#include <string>
 
 namespace Tissu {
 
@@ -22,6 +23,6 @@ void Logger::error(const std::string& message) {
 void Logger::log(const std::string& level, const std::string& color,
                  const std::string& message) {
     std::cout << color << "[Tissu]"
-              << "[" << level << "] " << message << "\033[0m" << std::endl;
+              << "[" << level << "] " << message << "\033[0m" << '\n';
 }
 } // namespace Tissu

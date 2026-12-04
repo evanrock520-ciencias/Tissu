@@ -16,9 +16,11 @@
 
 #pragma once
 
+#include <array>
 #include <imgui.h>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "engine/Cloth.hpp"
@@ -49,57 +51,68 @@ public:
     void run();
     void shutdown();
     void syncVisualTopology();
-    int findClosestParticleToRay(const Ray& ray,
-                                 const std::vector<Particle>& particles);
+    static int findClosestParticleToRay(const Ray& ray,
+                                        const std::vector<Particle>& particles);
 
-    inline void setWorld(std::shared_ptr<World> world) { m_world = world; }
-    inline void setSolver(std::shared_ptr<Solver> solver) { m_solver = solver; }
-    inline void setMesh(std::shared_ptr<ClothMesh> mesh) { m_mesh = mesh; }
+    void setWorld(std::shared_ptr<World> world) { m_world = std::move(world); }
+    void setSolver(std::shared_ptr<Solver> solver) {
+        m_solver = std::move(solver);
+    }
+    void setMesh(std::shared_ptr<ClothMesh> mesh) { m_mesh = std::move(mesh); }
     void setAeroForce(std::shared_ptr<AerodynamicForce> force) {
-        m_aeroForce = force;
+        m_aeroForce = std::move(force);
     }
-    inline void setCloth(std::shared_ptr<Cloth> cloth) {
-        m_cloth = cloth;
-        m_initRows = cloth->getRows();
-        m_initCols = cloth->getCols();
-        cloth_material = cloth->getMaterial();
+    void setCloth(std::shared_ptr<Cloth> cloth) {
+        m_cloth = std::move(cloth);
+        m_initRows = m_cloth->getRows();
+        m_initCols = m_cloth->getCols();
+        m_clothMaterial = m_cloth->getMaterial();
     }
-    inline Renderer& getRenderer() { return *m_renderer; }
+    Renderer& getRenderer() { return *m_renderer; }
 
 private:
     void processInput();
     void update();
     void render();
     void drawUI();
+    void drawConfigurationUI();
+    void drawMaterialUI();
+    void drawSelectionUI();
+    void drawPhysicsUI();
+    void drawWindUI();
     void resetSimulation();
-    ImVec2 worldToScreen(const Eigen::Vector3d& worldPos, int width,
-                         int height);
+    ImVec2 worldToScreen(const Eigen::Vector3d& worldPos,
+                         const Eigen::Vector2i& bufferSize);
     int findClosestColliderVertex(const Ray& ray, const World& world);
 
-    GLFWwindow* m_window;
+    GLFWwindow* m_window{nullptr};
     std::shared_ptr<World> m_world;
     std::shared_ptr<Solver> m_solver;
     std::unique_ptr<Renderer> m_renderer;
     std::unique_ptr<Camera> m_camera;
     std::shared_ptr<ClothMesh> m_mesh;
     std::shared_ptr<Cloth> m_cloth;
-    std::shared_ptr<ClothMaterial> cloth_material;
+    std::shared_ptr<ClothMaterial> m_clothMaterial;
     std::shared_ptr<AerodynamicForce> m_aeroForce;
     std::shared_ptr<GravityForce> m_gravityForce;
-    double m_deltaTime;
-    double m_lastFrame;
+    double m_deltaTime{0.0};
+    double m_lastFrame{0.0};
 
     double m_lastX = 0.0;
     double m_lastY = 0.0;
     bool m_firstMouse = true;
 
-    bool m_isPaused;
+    bool m_isPaused{false};
     bool m_isGridScene;
     int m_initRows, m_initCols;
     double m_initSpacing;
 
-    char m_configMaterialPath[256] = "data/configs/materials/silk.json";
-    char m_configPhysicsPath[256] = "data/configs/physics/realtime.json";
+    std::array<char, 256> m_configMaterialPath = {
+        "data/configs/materials/silk.json",
+    };
+    std::array<char, 256> m_configPhysicsPath = {
+        "data/configs/physics/realtime.json",
+    };
 
     std::vector<Eigen::Vector3d> m_originalPositions;
     std::vector<int> m_originalIndices;
@@ -111,7 +124,6 @@ private:
     bool m_leftMouseWasPressed = false;
     double m_grabDistance = 0.0;
 
-    float m_color[4] = {0.0f, 0.0f, 0.0f, 1.0f};
     bool m_showColliders = true;
     int m_hoveredParticleIndex = -1;
     int m_hoveredColliderIndex = -1;

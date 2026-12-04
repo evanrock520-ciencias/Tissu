@@ -3,7 +3,14 @@
 
 #include "engine/World.hpp"
 
+#include <Eigen/Geometry> // IWYU pragma: keep
+#include <array>
+#include <cstddef>
 #include <memory>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
 
 #include "io/OBJLoader.hpp"
 #include "physics/CapsuleCollider.hpp"
@@ -13,19 +20,18 @@
 
 namespace Tissu {
 
-World::World()
-    : m_airDensity(0.1), m_gravity(0.0, -9.81, 0.0), m_thickness(0.02) {}
+World::World() : m_gravity(0.0, -9.81, 0.0) {}
 
 void World::addCloth(std::shared_ptr<Cloth> cloth) {
-    m_cloths.push_back(cloth);
+    m_cloths.push_back(std::move(cloth));
 }
 
 void World::addCollider(std::shared_ptr<Collider> collider) {
-    m_colliders.push_back(collider);
+    m_colliders.push_back(std::move(collider));
 }
 
 void World::addForce(std::shared_ptr<Force> force) {
-    m_forces.push_back(force);
+    m_forces.push_back(std::move(force));
 }
 
 void World::clear() {
@@ -37,22 +43,24 @@ void World::clear() {
 void World::addPlaneCollider(const Eigen::Vector3d& origin,
                              const Eigen::Vector3d& normal, double friction,
                              const std::string& name) {
-    auto collider = std::make_shared<PlaneCollider>(origin, normal, friction);
+    const auto collider =
+        std::make_shared<PlaneCollider>(origin, normal, friction);
     collider->setName(name);
     m_colliders.push_back(collider);
 }
 
 void World::addSphereCollider(const Eigen::Vector3d& center, double radius,
                               double friction, const std::string& name) {
-    auto collider = std::make_shared<SphereCollider>(center, radius, friction);
+    const auto collider =
+        std::make_shared<SphereCollider>(center, radius, friction);
     collider->setName(name);
     m_colliders.push_back(collider);
 }
 
-void World::addCapsuleCollider(const Eigen::Vector3d start,
-                               const Eigen::Vector3d end, double radius,
+void World::addCapsuleCollider(const Eigen::Vector3d& start,
+                               const Eigen::Vector3d& end, double radius,
                                double friction, const std::string& name) {
-    auto collider =
+    const auto collider =
         std::make_shared<CapsuleCollider>(radius, start, end, friction);
     collider->setName(name);
     m_colliders.push_back(collider);
@@ -70,7 +78,7 @@ void World::addMeshCollider(const std::string& path, double friction,
     for (size_t i = 0; i + 2 < indices.size(); i += 3)
         triangles.push_back({indices[i], indices[i + 1], indices[i + 2]});
 
-    auto collider =
+    const auto collider =
         std::make_shared<MeshCollider>(positions, triangles, friction);
     collider->setName(name);
     m_colliders.push_back(collider);

@@ -3,15 +3,16 @@
 
 #include "io/ConfigLoader.hpp"
 
-#include <filesystem>
+#include <Eigen/Core> // IWYU pragma: keep
 #include <fstream>
-#include <iostream>
+#include <nlohmann/json.hpp>
+#include <nlohmann/json_fwd.hpp>
 #include <stdexcept>
 #include <string>
 
 #include "engine/ClothMesh.hpp"
 #include "engine/World.hpp"
-#include "nlohmann/json_fwd.hpp"
+#include "math/Types.hpp"
 #include "physics/Solver.hpp"
 
 namespace Tissu {
@@ -38,7 +39,7 @@ void ConfigLoader::loadMaterialFromJson(const nlohmann::json& data,
     if (data.contains("type") && data["type"] != "material")
         throw std::invalid_argument("The given JSON is not a material preset.");
 
-    auto comp = data.at("compliance");
+    const auto& comp = data.at("compliance");
 
     outMaterial.setDensity(data.value("density", 0.1));
     outMaterial.setStructuralCompliance(comp.value("structural", 1e-6));
@@ -134,8 +135,8 @@ Eigen::Vector3d ConfigLoader::jsonToVector(const nlohmann::json& json) {
     if (!json.is_array() || json.size() != 3)
         return Eigen::Vector3d::Zero();
 
-    return Eigen::Vector3d(json[0].get<double>(), json[1].get<double>(),
-                           json[2].get<double>());
+    return {json[0].get<double>(), json[1].get<double>(),
+            json[2].get<double>()};
 }
 
 nlohmann::json ConfigLoader::vectorToJson(const Eigen::Vector3d& vector) {
