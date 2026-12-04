@@ -8,6 +8,7 @@
 #include <omp.h>
 
 #include <cmath>
+#include <cstddef>
 #include <utility>
 #include <vector>
 
@@ -26,9 +27,11 @@ void AerodynamicForce::apply(std::vector<Particle>& particles, double dt) {
     const double gust = (std::sin(m_time * 5.0) * 0.5) + 0.5;
     const Eigen::Vector3d currentWind = m_wind * (1.0 + gust);
 
-    const auto& faces = m_faces;
-#pragma omp parallel for default(none) shared(faces, particles, dt, currentWind)
-    for (const auto& face : faces) {
+    const auto faceCount = static_cast<std::ptrdiff_t>(m_faces.size());
+#pragma omp parallel for default(none) \
+    shared(faceCount, particles, dt, currentWind)
+    for (std::ptrdiff_t i = 0; i < faceCount; ++i) {
+        const auto& face = m_faces[i];
         Particle& pA = particles[face.a];
         Particle& pB = particles[face.b];
         Particle& pC = particles[face.c];

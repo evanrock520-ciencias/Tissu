@@ -238,9 +238,10 @@ void Solver::solveConstraints(double dt) {
             constraint->solve(m_particles, dt);
     } else {
         for (const auto& batch : m_batches) {
-#pragma omp parallel for default(none) shared(batch, dt)
-            for (const int idx : batch) {
-                m_constraints[idx]->solve(m_particles, dt);
+            const auto batchSize = static_cast<int>(batch.size());
+#pragma omp parallel for default(none) shared(batch, batchSize, dt)
+            for (int i = 0; i < batchSize; ++i) {
+                m_constraints[batch[i]]->solve(m_particles, dt);
             }
         }
     }
@@ -277,12 +278,14 @@ void Solver::solveSelfCollisions(double dt, const World& world) {
 
     // Process each color sequentially — cells within the same color in parallel
     for (const auto& batch : m_collisionColorBatches) {
-        if (batch.empty())
+        const auto batchSize = static_cast<int>(batch.size());
+        if (batchSize == 0)
             continue;
 
 #pragma omp parallel for default(none) schedule(dynamic, 4) \
-    shared(batch, particleIndices, thickness, dt)
-        for (const int hashSlot : batch) {
+    shared(batch, batchSize, particleIndices, thickness, dt)
+        for (int cellIndex = 0; cellIndex < batchSize; ++cellIndex) {
+            const int hashSlot = batch[cellIndex];
             const auto [cellStart, cellEnd] =
                 m_spatialHash.getCellRange(hashSlot);
 
