@@ -16,9 +16,9 @@ void BVH::build(const std::vector<Eigen::Vector3d>& vertices,
 int BVH::buildRecursive(std::vector<Triangle>& tempTriangles,
                         const std::vector<Eigen::Vector3d>& vertices, int start,
                         int end) {
-    int nodeIdx = m_nodes.size();
+    const int nodeIdx = m_nodes.size();
     m_nodes.emplace_back();
-    int numTriangles = end - start;
+    const int numTriangles = end - start;
 
     // Leaf
     if (numTriangles <= LEAF_SIZE) {
@@ -36,7 +36,7 @@ int BVH::buildRecursive(std::vector<Triangle>& tempTriangles,
     Eigen::AlignedBox3d centroidBounds;
     for (int idx = start; idx < end; ++idx) {
         const Triangle& tri = tempTriangles[idx];
-        Eigen::Vector3d centroid =
+        const Eigen::Vector3d centroid =
             (vertices[tri.a] + vertices[tri.b] + vertices[tri.c]) / 3.0;
         centroidBounds.extend(centroid);
     }
@@ -49,7 +49,7 @@ int BVH::buildRecursive(std::vector<Triangle>& tempTriangles,
     else if (diagonal.z() > diagonal.x() && diagonal.z() > diagonal.y())
         longestAxis = 2;
 
-    int mid = start + numTriangles / 2;
+    const int mid = start + (numTriangles / 2);
     std::nth_element(
         tempTriangles.begin() + start, tempTriangles.begin() + mid,
         tempTriangles.begin() + end,
@@ -91,8 +91,10 @@ void BVH::queryRecursive(int nodeIdx, const Eigen::Vector3d& point,
             outTriangles.push_back(node.triangleIndex + i);
         }
     } else {
-        double dLeft = m_nodes[node.left].bbox.squaredExteriorDistance(point);
-        double dRight = m_nodes[node.right].bbox.squaredExteriorDistance(point);
+        const double dLeft =
+            m_nodes[node.left].bbox.squaredExteriorDistance(point);
+        const double dRight =
+            m_nodes[node.right].bbox.squaredExteriorDistance(point);
 
         if (dLeft < dRight) {
             queryRecursive(node.left, point, squaredRadius, outTriangles);
@@ -117,18 +119,18 @@ int BVH::closestRecursive(int nodeIdx, const Eigen::Vector3d& point,
                           double& bestDistSq) const {
     const BVHNode& node = m_nodes[nodeIdx];
 
-    double distSq = node.bbox.squaredExteriorDistance(point);
+    const double distSq = node.bbox.squaredExteriorDistance(point);
     if (distSq > bestDistSq)
         return -1;
 
     if (node.isLeaf()) {
         int bestTri = -1;
         for (int i = 0; i < node.primitiveCount; ++i) {
-            int triIdx = node.triangleIndex + i;
+            const int triIdx = node.triangleIndex + i;
             const Triangle& tri = m_triangles[triIdx];
-            Eigen::Vector3d closest = closestPointOnTriangle(
+            const Eigen::Vector3d closest = closestPointOnTriangle(
                 point, vertices[tri.a], vertices[tri.b], vertices[tri.c]);
-            double dSq = (point - closest).squaredNorm();
+            const double dSq = (point - closest).squaredNorm();
             if (dSq < bestDistSq) {
                 bestDistSq = dSq;
                 bestTri = triIdx;
@@ -148,12 +150,12 @@ int BVH::closestRecursive(int nodeIdx, const Eigen::Vector3d& point,
         std::swap(dFirst, dSecond);
     }
 
-    int result = closestRecursive(first, point, vertices, bestDistSq);
+    const int result = closestRecursive(first, point, vertices, bestDistSq);
     if (dSecond > bestDistSq) {
         return result;
     }
 
-    int result2 = closestRecursive(second, point, vertices, bestDistSq);
+    const int result2 = closestRecursive(second, point, vertices, bestDistSq);
     return result2 != -1 ? result2 : result;
 }
 

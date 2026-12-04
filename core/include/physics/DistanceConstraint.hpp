@@ -62,7 +62,9 @@ public:
      */
     void solve(std::vector<Particle>& particles, double dt) override;
 
-    std::vector<int> getParticleIds() const override { return {m_idA, m_idB}; }
+    [[nodiscard]] std::vector<int> getParticleIds() const override {
+        return {m_idA, m_idB};
+    }
 
 private:
     int m_idA;           ///< Index of the first particle.

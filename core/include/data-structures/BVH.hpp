@@ -18,7 +18,7 @@ struct BVHNode {
 
     BVHNode() = default;
 
-    bool isLeaf() const { return left == -1 && right == -1; }
+    [[nodiscard]] bool isLeaf() const { return left == -1 && right == -1; }
 
     void calculateLeafBox(const Triangle& tri,
                           const std::vector<Eigen::Vector3d>& vertices) {
@@ -38,9 +38,12 @@ public:
                const std::vector<Triangle>& triangles);
     void query(const Eigen::Vector3d& point, double radius,
                std::vector<int>& outTriangles) const;
-    int closestTriangle(const Eigen::Vector3d& point,
-                        const std::vector<Eigen::Vector3d>& vertices) const;
-    const Triangle& getTriangle(int index) const { return m_triangles[index]; }
+    [[nodiscard]] int
+    closestTriangle(const Eigen::Vector3d& point,
+                    const std::vector<Eigen::Vector3d>& vertices) const;
+    [[nodiscard]] const Triangle& getTriangle(int index) const {
+        return m_triangles[index];
+    }
 
 private:
     int buildRecursive(std::vector<Triangle>& tempTriangles,

@@ -63,16 +63,16 @@ public:
      *
      * @param gravity New world-space acceleration vector in m/s².
      */
-    inline void setGravity(const Eigen::Vector3d& gravity) {
-        m_gravity = gravity;
-    }
+    void setGravity(const Eigen::Vector3d& gravity) { m_gravity = gravity; }
 
     /**
      * @brief Gets the current gravitational acceleration vector.
      *
      * @return The world-space acceleration vector in m/s².
      */
-    inline const Eigen::Vector3d& getGravity() const { return m_gravity; }
+    [[nodiscard]] const Eigen::Vector3d& getGravity() const {
+        return m_gravity;
+    }
 
 private:
     Eigen::Vector3d

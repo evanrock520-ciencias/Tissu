@@ -34,7 +34,7 @@ public:
      *
      * @param initialPos Initial world-space position.
      */
-    Particle(const Eigen::Vector3d& initialPos);
+    explicit Particle(const Eigen::Vector3d& initialPos);
 
     /**
      * @brief Accumulates an external force into the particle's state.
@@ -87,23 +87,25 @@ public:
     void setOldPosition(const Eigen::Vector3d& newOldPosition);
 
     /** @return Constant reference to the current position vector. */
-    inline const Eigen::Vector3d& getPosition() const { return m_position; }
+    [[nodiscard]] const Eigen::Vector3d& getPosition() const {
+        return m_position;
+    }
 
     /** @return Constant reference to the accumulated acceleration vector. */
-    inline const Eigen::Vector3d& getAcceleration() const {
+    [[nodiscard]] const Eigen::Vector3d& getAcceleration() const {
         return m_acceleration;
     }
 
     /** @return Constant reference to the previous step's position vector. */
-    inline const Eigen::Vector3d& getOldPosition() const {
+    [[nodiscard]] const Eigen::Vector3d& getOldPosition() const {
         return m_oldPosition;
     }
 
     /** @return The current inverse mass value. */
-    inline const double getInverseMass() const { return inverseMass; }
+    [[nodiscard]] double getInverseMass() const { return m_inverseMass; }
 
     /** @return The derived velocity from Verlet state (m/s). */
-    inline Eigen::Vector3d getVelocity(double dt) const {
+    [[nodiscard]] Eigen::Vector3d getVelocity(double dt) const {
         if (dt < 1e-7)
             return Eigen::Vector3d::Zero();
         return (m_position - m_oldPosition) / dt;
@@ -113,8 +115,8 @@ private:
     Eigen::Vector3d m_position;    ///< Current position in 3D world space.
     Eigen::Vector3d m_oldPosition; ///< Position from the previous step.
     Eigen::Vector3d
-        m_acceleration; ///< Force accumulator converted to acceleration.
-    double inverseMass; ///< Inverse mass.
+        m_acceleration;        ///< Force accumulator converted to acceleration.
+    double m_inverseMass{1.0}; ///< Inverse mass.
     double m_damping = 0.99;
 };
 

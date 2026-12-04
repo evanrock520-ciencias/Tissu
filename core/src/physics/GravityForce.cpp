@@ -5,7 +5,7 @@
 
 namespace Tissu {
 
-void GravityForce::apply(std::vector<Particle>& particles, double dt) {
+void GravityForce::apply(std::vector<Particle>& particles, double /*dt*/) {
 #pragma omp parallel for
     for (int i = 0; i < (int)particles.size(); i++) {
         if (particles[i].getInverseMass() == 0.0)

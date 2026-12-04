@@ -38,11 +38,13 @@ public:
 
     void solve(std::vector<Particle>& particles, double dt) override;
 
-    inline int getParticleId() const { return m_particleId; }
-    std::vector<int> getParticleIds() const override { return {m_particleId}; }
+    [[nodiscard]] int getParticleId() const { return m_particleId; }
+    [[nodiscard]] std::vector<int> getParticleIds() const override {
+        return {m_particleId};
+    }
 
 private:
-    Eigen::Vector3d computeWorldAnchor() const;
+    [[nodiscard]] Eigen::Vector3d computeWorldAnchor() const;
 
     int m_particleId;
     std::shared_ptr<Collider> m_collider;

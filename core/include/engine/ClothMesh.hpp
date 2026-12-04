@@ -45,11 +45,13 @@ public:
         const Eigen::Quaterniond& rotation = Eigen::Quaterniond::Identity());
 
 private:
-    bool isClosed() const;
+    [[nodiscard]] bool isClosed() const;
 
-    int getOppositeVertex(const Triangle& tri, int v1, int v2) const;
-    double calculateInitialAngle(int id1, int id2, int id3, int id4,
-                                 const Solver& solver) const;
+    [[nodiscard]] int getOppositeVertex(const Triangle& tri, int v1,
+                                        int v2) const;
+    [[nodiscard]] double calculateInitialAngle(int id1, int id2, int id3,
+                                               int id4,
+                                               const Solver& solver) const;
 
     void computePhysicalAttributes(Cloth& cloth, Solver& solver) const;
 };

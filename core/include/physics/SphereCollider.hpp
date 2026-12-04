@@ -56,13 +56,14 @@ public:
      * @param particles Reference to the global particle buffer.
      * @param dt Current substep time delta.
      */
-    void resolve(std::vector<Particle>& particles, double dt, double thickness);
+    void resolve(std::vector<Particle>& particles, double dt,
+                 double thickness) override;
 
     void transform(const Eigen::Vector3d& position,
                    const Eigen::Quaterniond& rotation) override;
 
-    inline const Eigen::Vector3d& getCenter() const { return m_center; }
-    inline double getRadius() const { return m_radius; }
+    [[nodiscard]] const Eigen::Vector3d& getCenter() const { return m_center; }
+    [[nodiscard]] double getRadius() const { return m_radius; }
 
     void setCenter(const Eigen::Vector3d& center) { m_center = center; }
     void setRadius(double radius) { m_radius = radius; }

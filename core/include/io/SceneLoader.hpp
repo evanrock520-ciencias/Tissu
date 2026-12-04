@@ -34,7 +34,7 @@ struct SceneHeader {
         std::string name;
         std::string type;
         int rows = 0, cols = 0;
-        float spacing = 0.0f;
+        float spacing = 0.0F;
         Eigen::Vector3d translation;
         Eigen::Quaterniond rotation;
         std::string source;

@@ -66,10 +66,11 @@ void SceneExporter::saveFabrics(
             fabric["spacing"] = cloth->getSpacing();
         }
 
-        else if (cloth->isMesh())
+        else if (cloth->isMesh()) {
             fabric["path"] = cloth->getMeshPath();
+        }
 
-        std::shared_ptr<ClothMaterial> material = cloth->getMaterial();
+        const std::shared_ptr<ClothMaterial> material = cloth->getMaterial();
         fabric["material"]["density"] = material->getDensity();
         fabric["material"]["compliance"]["structural"] =
             material->getStructuralCompliance();
@@ -106,19 +107,20 @@ void SceneExporter::saveColliders(
     for (const auto& collider : colliders) {
         nlohmann::ordered_json cld;
 
-        if (auto* plane = dynamic_cast<PlaneCollider*>(collider.get())) {
+        if (const auto* plane = dynamic_cast<PlaneCollider*>(collider.get())) {
             cld["type"] = "plane";
             cld["origin"] = plane->getOrigin();
             cld["normal"] = plane->getNormal();
         }
 
-        else if (auto* sphere = dynamic_cast<SphereCollider*>(collider.get())) {
+        else if (const auto* sphere =
+                     dynamic_cast<SphereCollider*>(collider.get())) {
             cld["type"] = "sphere";
             cld["center"] = sphere->getCenter();
             cld["radius"] = sphere->getRadius();
         }
 
-        else if (auto* capsule =
+        else if (const auto* capsule =
                      dynamic_cast<CapsuleCollider*>(collider.get())) {
             cld["type"] = "capsule";
             cld["start"] = capsule->getStart();
@@ -126,7 +128,8 @@ void SceneExporter::saveColliders(
             cld["radius"] = capsule->getRadius();
         }
 
-        else if (auto* mesh = dynamic_cast<MeshCollider*>(collider.get())) {
+        else if (const auto* mesh =
+                     dynamic_cast<MeshCollider*>(collider.get())) {
             cld["type"] = "mesh";
             cld["path"] = mesh->getMeshPath();
         }

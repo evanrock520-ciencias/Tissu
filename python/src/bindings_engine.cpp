@@ -60,8 +60,8 @@ void bind_engine(py::module_& m) {
             [](World& self, size_t index, Eigen::Vector3d newPosition,
                Eigen::Vector4d newRotation) // <-- Vector4d, no Quaterniond
             {
-                Eigen::Quaterniond quat(newRotation[3], newRotation[0],
-                                        newRotation[1], newRotation[2]);
+                const Eigen::Quaterniond quat(newRotation[3], newRotation[0],
+                                              newRotation[1], newRotation[2]);
                 self.moveCollider(index, newPosition, quat);
             },
             py::arg("index"), py::arg("new_position"), py::arg("new_rotation"));
@@ -124,11 +124,11 @@ void bind_engine(py::module_& m) {
         .def(
             "init_grid",
             [](ClothMesh& self, int rows, int cols, double spacing,
-               Cloth& out_cloth, Solver& solver,
+               Cloth& outCloth, Solver& solver,
                const Eigen::Vector3d& translation, Eigen::Vector4d rotation) {
                 const Eigen::Quaterniond quat(rotation[3], rotation[0],
                                               rotation[1], rotation[2]);
-                self.initGrid(rows, cols, spacing, out_cloth, solver,
+                self.initGrid(rows, cols, spacing, outCloth, solver,
                               translation, quat);
             },
             py::arg("rows"), py::arg("cols"), py::arg("spacing"),
@@ -138,13 +138,13 @@ void bind_engine(py::module_& m) {
         .def(
             "build_from_mesh",
             [](ClothMesh& self, const std::vector<Eigen::Vector3d>& positions,
-               const std::vector<int>& indices, Cloth& out_cloth,
-               Solver& solver, const std::string& mesh_path,
-               const Eigen::Vector3d& translation, Eigen::Vector4d rotation) {
+               const std::vector<int>& indices, Cloth& outCloth, Solver& solver,
+               const std::string& meshPath, const Eigen::Vector3d& translation,
+               Eigen::Vector4d rotation) {
                 const Eigen::Quaterniond quat(rotation[3], rotation[0],
                                               rotation[1], rotation[2]);
-                self.buildFromMesh(positions, indices, out_cloth, solver,
-                                   mesh_path, translation, quat);
+                self.buildFromMesh(positions, indices, outCloth, solver,
+                                   meshPath, translation, quat);
             },
             py::arg("positions"), py::arg("indices"), py::arg("out_cloth"),
             py::arg("solver"), py::arg("mesh_path"),

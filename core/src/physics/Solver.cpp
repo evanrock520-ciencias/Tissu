@@ -22,14 +22,7 @@
 #include "utils/Profiler.hpp"
 
 namespace Tissu {
-Solver::Solver()
-    : m_substeps(15),
-      m_iterations(2),
-      m_collisionCompliance(1e-9),
-      m_staticFriction(0.3),
-      m_dynamicFriction(0.3),
-      m_spatialHash(10007, 0.08),
-      m_graphBuilt(false) {}
+Solver::Solver() : m_spatialHash(10007, 0.08) {}
 
 void Solver::update(World& world, double deltaTime) {
     TISSU_PROFILE_ZONE("Solver Update");
@@ -68,7 +61,7 @@ void Solver::step(World& world, double dt) {
     }
 
     const auto& colliders = world.getColliders();
-    for (auto& collider : colliders)
+    for (const auto& collider : colliders)
         collider->resolve(m_particles, dt, world.getThickness());
 
     solveSelfCollisions(dt, world.getThickness());
@@ -86,7 +79,6 @@ void Solver::predictPositions(double dt) {
 int Solver::addParticle(const Particle& particle) {
     m_particles.push_back(particle);
     m_initialPositions.push_back(particle.getPosition());
-    int id = static_cast<int>(m_particles.size() - 1);
     m_adjList.push_back({});
     return static_cast<int>(m_particles.size() - 1);
 }
@@ -121,7 +113,7 @@ const std::vector<Particle>& Solver::getParticles() const {
 void Solver::addDistanceConstraint(int idA, int idB, double compliance) {
     const Particle& pA = m_particles[idA];
     const Particle& pB = m_particles[idB];
-    double restLength = (pA.getPosition() - pB.getPosition()).norm();
+    const double restLength = (pA.getPosition() - pB.getPosition()).norm();
     m_constraints.push_back(
         std::make_unique<DistanceConstraint>(idA, idB, restLength, compliance));
     addAdjacency(idA, idB);
@@ -262,10 +254,10 @@ void Solver::buildCollisionColorBatches() {
 
     for (const auto& cell : m_spatialHash.getOccupiedCells()) {
         // 2x2x2 parity coloring — handle negative coordinates
-        int cx = ((cell.gx % 2) + 2) % 2;
-        int cy = ((cell.gy % 2) + 2) % 2;
-        int cz = ((cell.gz % 2) + 2) % 2;
-        int color = cx + cy * 2 + cz * 4;
+        const int cx = ((cell.gx % 2) + 2) % 2;
+        const int cy = ((cell.gy % 2) + 2) % 2;
+        const int cz = ((cell.gz % 2) + 2) % 2;
+        const int color = cx + (cy * 2) + (cz * 4);
         m_collisionColorBatches[color].push_back(cell.hashSlot);
     }
 }
@@ -287,7 +279,8 @@ void Solver::solveSelfCollisions(double dt, double thickness) {
 #pragma omp parallel for schedule(dynamic, 4)
         for (int c = 0; c < batchSize; ++c) {
             const int hashSlot = batch[c];
-            int cellStart, cellEnd;
+            int cellStart;
+            int cellEnd;
             m_spatialHash.getCellParticles(hashSlot, cellStart, cellEnd);
 
             // Thread-local neighbor buffer
@@ -295,7 +288,7 @@ void Solver::solveSelfCollisions(double dt, double thickness) {
 
             for (int pi = cellStart; pi < cellEnd; ++pi) {
                 const int i = particleIndices[pi];
-                Particle& pA = m_particles[i];
+                const Particle& pA = m_particles[i];
 
                 if (pA.getInverseMass() == 0.0)
                     continue;
@@ -303,7 +296,7 @@ void Solver::solveSelfCollisions(double dt, double thickness) {
                 m_spatialHash.query(m_particles, pA.getPosition(), thickness,
                                     localNeighbors);
 
-                for (int j : localNeighbors) {
+                for (const int j : localNeighbors) {
                     if (i >= j)
                         continue;
 
@@ -324,7 +317,7 @@ void Solver::solveSelfCollisions(double dt, double thickness) {
 
 void Solver::applyForces(World& world, double dt) {
     const auto& forces = world.getForces();
-    for (auto& force : forces) {
+    for (const auto& force : forces) {
         force->apply(m_particles, dt);
     }
 }

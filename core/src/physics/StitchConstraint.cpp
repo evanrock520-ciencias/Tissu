@@ -11,21 +11,21 @@ void StitchConstraint::solve(std::vector<Particle>& particles, double dt) {
     Particle& pA = particles[m_idA];
     Particle& pB = particles[m_idB];
 
-    Eigen::Vector3d delta = pA.getPosition() - pB.getPosition();
-    double currentLength = delta.norm();
+    const Eigen::Vector3d delta = pA.getPosition() - pB.getPosition();
+    const double currentLength = delta.norm();
     if (currentLength < 1e-6)
         return;
 
-    double wA = pA.getInverseMass();
-    double wB = pB.getInverseMass();
-    double wSum = wA + wB;
+    const double wA = pA.getInverseMass();
+    const double wB = pB.getInverseMass();
+    const double wSum = wA + wB;
     if (wSum == 0.0)
         return;
 
-    Eigen::Vector3d norm = delta / currentLength;
-    double C = currentLength;
-    double alphaHat = m_compliance / (dt * dt);
-    double deltaLambda = (-C - alphaHat * m_lambda) / (wSum + alphaHat);
+    const Eigen::Vector3d norm = delta / currentLength;
+    const double c = currentLength;
+    const double alphaHat = m_compliance / (dt * dt);
+    const double deltaLambda = (-c - (alphaHat * m_lambda)) / (wSum + alphaHat);
     m_lambda += deltaLambda;
 
     pA.setPosition(pA.getPosition() + wA * norm * deltaLambda);

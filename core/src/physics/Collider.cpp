@@ -23,7 +23,7 @@ Eigen::Vector3d Collider::getAngularVelocity(double dt) const {
     if (dt <= 1e-6)
         return Eigen::Vector3d::Zero();
 
-    Eigen::Quaterniond deltaRot = m_rotation * m_prevRotation.conjugate();
+    const Eigen::Quaterniond deltaRot = m_rotation * m_prevRotation.conjugate();
     Eigen::AngleAxisd angleAxis(deltaRot);
 
     return angleAxis.axis() * angleAxis.angle() / dt;
@@ -31,8 +31,8 @@ Eigen::Vector3d Collider::getAngularVelocity(double dt) const {
 
 Eigen::Vector3d Collider::getVelocityAtPoint(const Eigen::Vector3d& point,
                                              double dt) const {
-    Eigen::Vector3d linearVel = getLinearVelocity(dt);
-    Eigen::Vector3d omega = getAngularVelocity(dt);
+    const Eigen::Vector3d linearVel = getLinearVelocity(dt);
+    const Eigen::Vector3d omega = getAngularVelocity(dt);
     return linearVel + omega.cross(point - m_position);
 }
 } // namespace Tissu

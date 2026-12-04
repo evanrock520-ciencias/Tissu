@@ -16,8 +16,7 @@
 #include "physics/Solver.hpp"
 #include "physics/SphereCollider.hpp"
 
-namespace Tissu {
-namespace Viewer {
+namespace Tissu::Viewer {
 
 Renderer::Renderer() : m_shader("", ""), m_colliderShader("", "") {}
 Renderer::~Renderer() {
@@ -25,8 +24,8 @@ Renderer::~Renderer() {
 }
 
 bool Renderer::init() {
-    std::string vertPath = m_shaderPath + "cloth.vert";
-    std::string fragPath = m_shaderPath + "cloth.frag";
+    const std::string vertPath = m_shaderPath + "cloth.vert";
+    const std::string fragPath = m_shaderPath + "cloth.frag";
 
     m_shader = Shader(vertPath, fragPath);
     if (!m_shader.init()) {
@@ -43,7 +42,7 @@ bool Renderer::init() {
 
     constexpr GLsizei stride = 6 * sizeof(float);
 
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, (void*)0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, (void*)nullptr);
     glEnableVertexAttribArray(0);
 
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride,
@@ -54,8 +53,8 @@ bool Renderer::init() {
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 
-    std::string colliderVertPath = m_shaderPath + "collider.vert";
-    std::string colliderFragPath = m_shaderPath + "collider.frag";
+    const std::string colliderVertPath = m_shaderPath + "collider.vert";
+    const std::string colliderFragPath = m_shaderPath + "collider.frag";
     m_colliderShader = Shader(colliderVertPath, colliderFragPath);
     if (!m_colliderShader.init()) {
         return false;
@@ -70,7 +69,7 @@ bool Renderer::init() {
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_debugEbo);
 
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float),
-                          (void*)0);
+                          (void*)nullptr);
     glEnableVertexAttribArray(0);
 
     glBindVertexArray(0);
@@ -102,7 +101,8 @@ void Renderer::render(const Tissu::Solver& solver, const Camera& camera) {
             const Eigen::Vector3d& pb = particles[ib].getPosition();
             const Eigen::Vector3d& pc = particles[ic].getPosition();
 
-            Eigen::Vector3f faceNormal = (pb - pa).cross(pc - pa).cast<float>();
+            const Eigen::Vector3f faceNormal =
+                (pb - pa).cross(pc - pa).cast<float>();
 
             m_normals[ia] += faceNormal;
             m_normals[ib] += faceNormal;
@@ -120,8 +120,8 @@ void Renderer::render(const Tissu::Solver& solver, const Camera& camera) {
         m_vertexBuffer.push_back(static_cast<float>(pos.z()));
 
         Eigen::Vector3f n = m_normals[i];
-        float len = n.norm();
-        if (len > 1e-6f)
+        const float len = n.norm();
+        if (len > 1e-6F)
             n /= len;
 
         m_vertexBuffer.push_back(n.x());
@@ -135,16 +135,16 @@ void Renderer::render(const Tissu::Solver& solver, const Camera& camera) {
 
     m_shader.bind();
 
-    Eigen::Matrix4f view = camera.getViewMatrix();
-    Eigen::Matrix4f proj = camera.getProjectionMatrix();
-    Eigen::Vector3f camPos = camera.getPosition();
+    const Eigen::Matrix4f view = camera.getViewMatrix();
+    const Eigen::Matrix4f proj = camera.getProjectionMatrix();
+    const Eigen::Vector3f camPos = camera.getPosition();
 
     m_shader.setMat4("uView", view);
     m_shader.setMat4("uProjection", proj);
     m_shader.setVec3("uViewPos", camPos);
 
     static const Eigen::Vector3f lightDir =
-        Eigen::Vector3f(1.0f, 2.0f, 1.5f).normalized();
+        Eigen::Vector3f(1.0F, 2.0F, 1.5F).normalized();
     m_shader.setVec3("uLightDir", lightDir);
 
     glEnable(GL_DEPTH_TEST);
@@ -157,7 +157,7 @@ void Renderer::render(const Tissu::Solver& solver, const Camera& camera) {
             Eigen::Vector3f(mesh.color[0], mesh.color[1], mesh.color[2]));
         glBindVertexArray(mesh.vao);
         glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(mesh.indices.size()),
-                       GL_UNSIGNED_INT, 0);
+                       GL_UNSIGNED_INT, nullptr);
     }
 
     glBindVertexArray(0);
@@ -198,7 +198,7 @@ void Renderer::updateColor(float* color) {
     }
 }
 
-void Renderer::updateColor(size_t index, float* color) {
+void Renderer::updateColor(size_t index, const float* color) {
     if (index < m_clothMeshes.size()) {
         m_clothMeshes[index].color[0] = color[0];
         m_clothMeshes[index].color[1] = color[1];
@@ -208,7 +208,7 @@ void Renderer::updateColor(size_t index, float* color) {
 }
 
 void Renderer::clearClothMeshes() {
-    for (auto& mesh : m_clothMeshes) {
+    for (const auto& mesh : m_clothMeshes) {
         if (mesh.vao)
             glDeleteVertexArrays(1, &mesh.vao);
         if (mesh.ebo)
@@ -235,7 +235,7 @@ void Renderer::addClothMesh(const std::string& name,
 
     constexpr GLsizei stride = 6 * sizeof(float);
 
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, (void*)0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, (void*)nullptr);
     glEnableVertexAttribArray(0);
 
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride,
@@ -247,10 +247,10 @@ void Renderer::addClothMesh(const std::string& name,
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 
     // Set a default color
-    mesh.color[0] = 0.99f;
-    mesh.color[1] = 0.96f;
-    mesh.color[2] = 0.72f;
-    mesh.color[3] = 1.0f;
+    mesh.color[0] = 0.99F;
+    mesh.color[1] = 0.96F;
+    mesh.color[2] = 0.72F;
+    mesh.color[3] = 1.0F;
 
     m_clothMeshes.push_back(mesh);
 }
@@ -295,15 +295,15 @@ void Renderer::buildSphereLines(const Eigen::Vector3d& center, double radius,
                                 std::vector<unsigned int>& indices) {
     const int stacks = SPHERE_STACKS;
     const int slices = SPHERE_SLICES;
-    unsigned int base = static_cast<unsigned int>(verts.size() / 3);
+    const unsigned int base = static_cast<unsigned int>(verts.size() / 3);
 
     for (int i = 0; i <= stacks; ++i) {
-        double phi = M_PI * i / stacks;
+        const double phi = M_PI * i / stacks;
         for (int j = 0; j <= slices; ++j) {
-            double theta = 2.0 * M_PI * j / slices;
-            double x = radius * std::sin(phi) * std::cos(theta) + center.x();
-            double y = radius * std::cos(phi) + center.y();
-            double z = radius * std::sin(phi) * std::sin(theta) + center.z();
+            const double theta = 2.0 * M_PI * j / slices;
+            double x = (radius * std::sin(phi) * std::cos(theta)) + center.x();
+            double y = (radius * std::cos(phi)) + center.y();
+            double z = (radius * std::sin(phi) * std::sin(theta)) + center.z();
             verts.push_back(static_cast<float>(x));
             verts.push_back(static_cast<float>(y));
             verts.push_back(static_cast<float>(z));
@@ -312,8 +312,8 @@ void Renderer::buildSphereLines(const Eigen::Vector3d& center, double radius,
 
     for (int i = 0; i <= stacks; ++i) {
         for (int j = 0; j < slices; ++j) {
-            unsigned int a = base + i * (slices + 1) + j;
-            unsigned int b = base + i * (slices + 1) + j + 1;
+            const unsigned int a = base + (i * (slices + 1)) + j;
+            const unsigned int b = base + (i * (slices + 1)) + j + 1;
             indices.push_back(a);
             indices.push_back(b);
         }
@@ -321,8 +321,8 @@ void Renderer::buildSphereLines(const Eigen::Vector3d& center, double radius,
 
     for (int j = 0; j <= slices; ++j) {
         for (int i = 0; i < stacks; ++i) {
-            unsigned int a = base + i * (slices + 1) + j;
-            unsigned int b = base + (i + 1) * (slices + 1) + j;
+            const unsigned int a = base + (i * (slices + 1)) + j;
+            const unsigned int b = base + ((i + 1) * (slices + 1)) + j;
             indices.push_back(a);
             indices.push_back(b);
         }
@@ -336,48 +336,48 @@ void Renderer::buildCapsuleLines(const Eigen::Vector3d& start,
     const int slices = SPHERE_SLICES;
     const int hemiStacks = SPHERE_STACKS / 2;
 
-    Eigen::Vector3d axis = end - start;
-    double height = axis.norm();
+    const Eigen::Vector3d axis = end - start;
+    const double height = axis.norm();
     if (height < 1e-9) {
         buildSphereLines(0.5 * (start + end), radius, verts, indices);
         return;
     }
-    Eigen::Vector3d axisN = axis / height;
+    const Eigen::Vector3d axisN = axis / height;
     Eigen::Vector3d up(0, 1, 0);
     if (std::abs(axisN.dot(up)) > 0.99)
         up = Eigen::Vector3d(1, 0, 0);
-    Eigen::Vector3d right = axisN.cross(up).normalized();
-    Eigen::Vector3d fwd = axisN.cross(right).normalized();
+    const Eigen::Vector3d right = axisN.cross(up).normalized();
+    const Eigen::Vector3d fwd = axisN.cross(right).normalized();
 
-    auto addPoint = [&](const Eigen::Vector3d& p) {
+    const auto addPoint = [&](const Eigen::Vector3d& p) {
         verts.push_back(static_cast<float>(p.x()));
         verts.push_back(static_cast<float>(p.y()));
         verts.push_back(static_cast<float>(p.z()));
     };
 
-    unsigned int base = static_cast<unsigned int>(verts.size() / 3);
+    const unsigned int base = static_cast<unsigned int>(verts.size() / 3);
 
     for (int i = 0; i <= hemiStacks; ++i) {
-        double phi = M_PI * 0.5 * i / hemiStacks;
+        const double phi = M_PI * 0.5 * i / hemiStacks;
         for (int j = 0; j <= slices; ++j) {
-            double theta = 2.0 * M_PI * j / slices;
-            double rh = radius * std::cos(phi);
-            double yOff = -radius * std::sin(phi);
-            Eigen::Vector3d p =
+            const double theta = 2.0 * M_PI * j / slices;
+            const double rh = radius * std::cos(phi);
+            const double yOff = -radius * std::sin(phi);
+            const Eigen::Vector3d p =
                 start + rh * (std::cos(theta) * right + std::sin(theta) * fwd) +
                 yOff * axisN;
             addPoint(p);
         }
     }
-    unsigned int bottomHemiCount = (hemiStacks + 1) * (slices + 1);
+    const unsigned int bottomHemiCount = (hemiStacks + 1) * (slices + 1);
 
     for (int i = 0; i <= hemiStacks; ++i) {
-        double phi = M_PI * 0.5 * i / hemiStacks;
+        const double phi = M_PI * 0.5 * i / hemiStacks;
         for (int j = 0; j <= slices; ++j) {
-            double theta = 2.0 * M_PI * j / slices;
-            double rh = radius * std::cos(phi);
-            double yOff = radius * std::sin(phi);
-            Eigen::Vector3d p =
+            const double theta = 2.0 * M_PI * j / slices;
+            const double rh = radius * std::cos(phi);
+            const double yOff = radius * std::sin(phi);
+            const Eigen::Vector3d p =
                 end + rh * (std::cos(theta) * right + std::sin(theta) * fwd) +
                 yOff * axisN;
             addPoint(p);
@@ -386,43 +386,43 @@ void Renderer::buildCapsuleLines(const Eigen::Vector3d& start,
 
     for (int i = 0; i <= hemiStacks; ++i) {
         for (int j = 0; j < slices; ++j) {
-            unsigned int a = base + i * (slices + 1) + j;
-            unsigned int b = base + i * (slices + 1) + j + 1;
+            const unsigned int a = base + (i * (slices + 1)) + j;
+            const unsigned int b = base + (i * (slices + 1)) + j + 1;
             indices.push_back(a);
             indices.push_back(b);
         }
     }
     for (int j = 0; j <= slices; ++j) {
         for (int i = 0; i < hemiStacks; ++i) {
-            unsigned int a = base + i * (slices + 1) + j;
-            unsigned int b = base + (i + 1) * (slices + 1) + j;
+            const unsigned int a = base + (i * (slices + 1)) + j;
+            const unsigned int b = base + ((i + 1) * (slices + 1)) + j;
             indices.push_back(a);
             indices.push_back(b);
         }
     }
 
-    unsigned int topBase = base + bottomHemiCount;
+    const unsigned int topBase = base + bottomHemiCount;
     for (int i = 0; i <= hemiStacks; ++i) {
         for (int j = 0; j < slices; ++j) {
-            unsigned int a = topBase + i * (slices + 1) + j;
-            unsigned int b = topBase + i * (slices + 1) + j + 1;
+            const unsigned int a = topBase + (i * (slices + 1)) + j;
+            const unsigned int b = topBase + (i * (slices + 1)) + j + 1;
             indices.push_back(a);
             indices.push_back(b);
         }
     }
     for (int j = 0; j <= slices; ++j) {
         for (int i = 0; i < hemiStacks; ++i) {
-            unsigned int a = topBase + i * (slices + 1) + j;
-            unsigned int b = topBase + (i + 1) * (slices + 1) + j;
+            const unsigned int a = topBase + (i * (slices + 1)) + j;
+            const unsigned int b = topBase + ((i + 1) * (slices + 1)) + j;
             indices.push_back(a);
             indices.push_back(b);
         }
     }
 
     for (int j = 0; j < 4; ++j) {
-        int slice = j * (slices / 4);
-        unsigned int botEq = base + slice;
-        unsigned int topEq = topBase + slice;
+        const int slice = j * (slices / 4);
+        const unsigned int botEq = base + slice;
+        const unsigned int topEq = topBase + slice;
         indices.push_back(botEq);
         indices.push_back(topEq);
     }
@@ -435,30 +435,25 @@ void Renderer::buildPlaneLines(const Eigen::Vector3d& origin,
     const int halfExt = PLANE_HALF_EXT;
     const int divs = PLANE_DIVS;
 
-    Eigen::Vector3d n = normal.normalized();
+    const Eigen::Vector3d n = normal.normalized();
     Eigen::Vector3d u(1, 0, 0);
     if (std::abs(n.dot(u)) > 0.99)
         u = Eigen::Vector3d(0, 1, 0);
     u = (u - u.dot(n) * n).normalized();
     Eigen::Vector3d v = n.cross(u);
 
-    unsigned int base = static_cast<unsigned int>(verts.size() / 3);
-
-    auto addPoint = [&](double s, double t) {
+    const auto addPoint = [&](double s, double t) {
         Eigen::Vector3d p = origin + s * u + t * v;
         verts.push_back(static_cast<float>(p.x()));
         verts.push_back(static_cast<float>(p.y()));
         verts.push_back(static_cast<float>(p.z()));
     };
 
-    double step = static_cast<double>(2 * halfExt) / divs;
+    const double step = static_cast<double>(2 * halfExt) / divs;
 
     for (int i = 0; i <= divs; ++i) {
-        double t = -halfExt + i * step;
-        unsigned int idx =
-            base + static_cast<unsigned int>(verts.size() / 3) - base;
-        // Recalculate base-relative index each time
-        unsigned int cur = static_cast<unsigned int>(verts.size() / 3);
+        const double t = -halfExt + (i * step);
+        const unsigned int cur = static_cast<unsigned int>(verts.size() / 3);
         addPoint(-halfExt, t);
         addPoint(+halfExt, t);
         indices.push_back(cur);
@@ -466,8 +461,8 @@ void Renderer::buildPlaneLines(const Eigen::Vector3d& origin,
     }
 
     for (int i = 0; i <= divs; ++i) {
-        double s = -halfExt + i * step;
-        unsigned int cur = static_cast<unsigned int>(verts.size() / 3);
+        const double s = -halfExt + (i * step);
+        const unsigned int cur = static_cast<unsigned int>(verts.size() / 3);
         addPoint(s, -halfExt);
         addPoint(s, +halfExt);
         indices.push_back(cur);
@@ -475,8 +470,8 @@ void Renderer::buildPlaneLines(const Eigen::Vector3d& origin,
     }
 
     {
-        double arrowLen = halfExt * 0.2;
-        unsigned int cur = static_cast<unsigned int>(verts.size() / 3);
+        const double arrowLen = halfExt * 0.2;
+        const unsigned int cur = static_cast<unsigned int>(verts.size() / 3);
         Eigen::Vector3d tip = origin + arrowLen * n;
         verts.push_back(static_cast<float>(origin.x()));
         verts.push_back(static_cast<float>(origin.y()));
@@ -509,41 +504,48 @@ void Renderer::renderColliders(const Tissu::World& world,
     std::vector<DrawCall> drawCalls;
 
     for (const auto& cPtr : colliders) {
-        unsigned int idxOffset = static_cast<unsigned int>(allIndices.size());
+        const unsigned int idxOffset =
+            static_cast<unsigned int>(allIndices.size());
 
-        if (auto* s = dynamic_cast<const SphereCollider*>(cPtr.get())) {
+        if (const auto* s = dynamic_cast<const SphereCollider*>(cPtr.get())) {
             buildSphereLines(s->getCenter(), s->getRadius(), allVerts,
                              allIndices);
-            drawCalls.push_back(
-                {idxOffset,
-                 static_cast<unsigned int>(allIndices.size() - idxOffset),
-                 Eigen::Vector3f(0.30f, 0.60f, 1.00f)}); // blue
+            drawCalls.push_back({
+                idxOffset,
+                static_cast<unsigned int>(allIndices.size() - idxOffset),
+                Eigen::Vector3f(0.30F, 0.60F, 1.00F),
+            }); // blue
 
-        } else if (auto* cap =
+        } else if (const auto* cap =
                        dynamic_cast<const CapsuleCollider*>(cPtr.get())) {
             buildCapsuleLines(cap->getStart(), cap->getEnd(), cap->getRadius(),
                               allVerts, allIndices);
-            drawCalls.push_back(
-                {idxOffset,
-                 static_cast<unsigned int>(allIndices.size() - idxOffset),
-                 Eigen::Vector3f(0.30f, 1.00f, 0.50f)}); // green
+            drawCalls.push_back({
+                idxOffset,
+                static_cast<unsigned int>(allIndices.size() - idxOffset),
+                Eigen::Vector3f(0.30F, 1.00F, 0.50F),
+            }); // green
 
-        } else if (auto* pl = dynamic_cast<const PlaneCollider*>(cPtr.get())) {
+        } else if (const auto* pl =
+                       dynamic_cast<const PlaneCollider*>(cPtr.get())) {
             buildPlaneLines(pl->getOrigin(), pl->getNormal(), allVerts,
                             allIndices);
-            drawCalls.push_back(
-                {idxOffset,
-                 static_cast<unsigned int>(allIndices.size() - idxOffset),
-                 Eigen::Vector3f(1.00f, 0.85f, 0.20f)}); // yellow
+            drawCalls.push_back({
+                idxOffset,
+                static_cast<unsigned int>(allIndices.size() - idxOffset),
+                Eigen::Vector3f(1.00F, 0.85F, 0.20F),
+            }); // yellow
 
-        } else if (auto* mc = dynamic_cast<const MeshCollider*>(cPtr.get())) {
+        } else if (const auto* mc =
+                       dynamic_cast<const MeshCollider*>(cPtr.get())) {
             // Use already-transformed world vertices
             const auto& wverts = mc->getWorldVertices();
             const auto& tris = mc->getTriangles();
             if (wverts.empty() || tris.empty())
                 continue;
 
-            unsigned int base = static_cast<unsigned int>(allVerts.size() / 3);
+            const unsigned int base =
+                static_cast<unsigned int>(allVerts.size() / 3);
 
             for (const auto& wv : wverts) {
                 allVerts.push_back(static_cast<float>(wv.x()));
@@ -552,9 +554,9 @@ void Renderer::renderColliders(const Tissu::World& world,
             }
 
             for (const auto& tri : tris) {
-                unsigned int a = base + static_cast<unsigned int>(tri.a);
-                unsigned int b = base + static_cast<unsigned int>(tri.b);
-                unsigned int c = base + static_cast<unsigned int>(tri.c);
+                const unsigned int a = base + static_cast<unsigned int>(tri.a);
+                const unsigned int b = base + static_cast<unsigned int>(tri.b);
+                const unsigned int c = base + static_cast<unsigned int>(tri.c);
                 allIndices.push_back(a);
                 allIndices.push_back(b);
                 allIndices.push_back(b);
@@ -562,10 +564,11 @@ void Renderer::renderColliders(const Tissu::World& world,
                 allIndices.push_back(c);
                 allIndices.push_back(a);
             }
-            drawCalls.push_back(
-                {idxOffset,
-                 static_cast<unsigned int>(allIndices.size() - idxOffset),
-                 Eigen::Vector3f(1.00f, 0.50f, 0.20f)}); // orange
+            drawCalls.push_back({
+                idxOffset,
+                static_cast<unsigned int>(allIndices.size() - idxOffset),
+                Eigen::Vector3f(1.00F, 0.50F, 0.20F),
+            }); // orange
         }
     }
 
@@ -600,5 +603,4 @@ void Renderer::renderColliders(const Tissu::World& world,
     glBindVertexArray(0);
 }
 
-} // namespace Viewer
-} // namespace Tissu
+} // namespace Tissu::Viewer

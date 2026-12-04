@@ -7,24 +7,24 @@
 using namespace Tissu;
 
 TEST(SphereCollider, ParticleInsideTheSphereMovesOutside) {
-    Eigen::Vector3d center(0.0, 0.0, 0.0);
-    double radius = 5.0;
+    const Eigen::Vector3d center(0.0, 0.0, 0.0);
+    constexpr double radius = 5.0;
     SphereCollider sphere(center, radius, 0.0);
 
-    Eigen::Vector3d initialPos(0.0, 1.0, 0.0);
+    const Eigen::Vector3d initialPos(0.0, 1.0, 0.0);
     std::vector<Particle> particles;
     particles.emplace_back(initialPos);
 
     sphere.resolve(particles, 0.016, 0.0);
 
-    double distance = (particles[0].getPosition() - center).norm();
+    const double distance = (particles[0].getPosition() - center).norm();
 
     EXPECT_NEAR(distance, radius, 1e-6);
 }
 
 TEST(SphereCollider, ParticleOutsideTheSphereDoesNotChangeItsPosition) {
-    Eigen::Vector3d center(0.0, 0.0, 0.0);
-    double radius = 5.0;
+    const Eigen::Vector3d center(0.0, 0.0, 0.0);
+    constexpr double radius = 5.0;
     SphereCollider sphere(center, radius, 0.0);
 
     Eigen::Vector3d initialPos(8.0, 10.0, 0.0);
@@ -39,9 +39,9 @@ TEST(SphereCollider, ParticleOutsideTheSphereDoesNotChangeItsPosition) {
 }
 
 TEST(SphereCollider, ParticleInThicknessRangeIsProjectedToSurface) {
-    Eigen::Vector3d center(0.0, 0.0, 0.0);
-    double radius = 5.0;
-    double thickness = 3.0;
+    const Eigen::Vector3d center(0.0, 0.0, 0.0);
+    constexpr double radius = 5.0;
+    constexpr double thickness = 3.0;
     SphereCollider sphere(center, radius, 0.0);
 
     std::vector<Particle> particles;
@@ -49,13 +49,13 @@ TEST(SphereCollider, ParticleInThicknessRangeIsProjectedToSurface) {
 
     sphere.resolve(particles, 0.016, thickness);
 
-    double distance = (particles[0].getPosition() - center).norm();
+    const double distance = (particles[0].getPosition() - center).norm();
     EXPECT_NEAR(distance, radius + thickness, 1e-6);
 }
 
 TEST(SphereCollider, FullFrictionCancelsTangentialVelocity) {
-    Eigen::Vector3d origin(0.0, 0.0, 0.0);
-    double radius = 2.0;
+    const Eigen::Vector3d origin(0.0, 0.0, 0.0);
+    constexpr double radius = 2.0;
     SphereCollider sphere(origin, radius, 1.0);
 
     std::vector<Particle> particles;
@@ -64,9 +64,9 @@ TEST(SphereCollider, FullFrictionCancelsTangentialVelocity) {
 
     sphere.resolve(particles, 0.016, 0.0);
 
-    double velocityX =
+    const double velocityX =
         particles[0].getPosition().x() - particles[0].getOldPosition().x();
-    double velocityZ =
+    const double velocityZ =
         particles[0].getPosition().z() - particles[0].getOldPosition().z();
 
     EXPECT_NEAR(velocityX, 0.0, 1e-9);
@@ -74,8 +74,8 @@ TEST(SphereCollider, FullFrictionCancelsTangentialVelocity) {
 }
 
 TEST(SphereCollider, NoFrictionDoesNotChangeTangentialVelocity) {
-    Eigen::Vector3d origin(0.0, 0.0, 0.0);
-    double radius = 2.0;
+    const Eigen::Vector3d origin(0.0, 0.0, 0.0);
+    constexpr double radius = 2.0;
     SphereCollider sphere(origin, radius, 0.0);
 
     std::vector<Particle> particles;
@@ -84,15 +84,15 @@ TEST(SphereCollider, NoFrictionDoesNotChangeTangentialVelocity) {
 
     sphere.resolve(particles, 0.016, 0.0);
 
-    double velocityX =
+    const double velocityX =
         particles[0].getPosition().x() - particles[0].getOldPosition().x();
 
     EXPECT_NEAR(velocityX, 1, 1e-9);
 }
 
 TEST(SphereCollider, ParticleOnSphereCenterProjectsUpward) {
-    Eigen::Vector3d center(0.0, 0.0, 0.0);
-    double radius = 5.0;
+    const Eigen::Vector3d center(0.0, 0.0, 0.0);
+    constexpr double radius = 5.0;
     SphereCollider sphere(center, radius, 0.0);
 
     std::vector<Particle> particles;
@@ -102,13 +102,13 @@ TEST(SphereCollider, ParticleOnSphereCenterProjectsUpward) {
 
     EXPECT_NEAR(particles[0].getPosition().x(), 0.0, 1e-6);
     EXPECT_GT(particles[0].getPosition().y(), 0.0);
-    double distance = (particles[0].getPosition() - center).norm();
+    const double distance = (particles[0].getPosition() - center).norm();
     EXPECT_NEAR(distance, radius + 0.1, 1e-6);
 }
 
 TEST(SphereCollider, TransformUpdatesCenter) {
-    Eigen::Vector3d center(0.0, 0.0, 0.0);
-    double radius = 5.0;
+    const Eigen::Vector3d center(0.0, 0.0, 0.0);
+    constexpr double radius = 5.0;
     SphereCollider sphere(center, radius, 0.0);
 
     Eigen::Vector3d newPosition(10.0, 0.0, 0.0);
@@ -121,10 +121,10 @@ TEST(SphereCollider, TransformUpdatesCenter) {
 
 TEST(SphereCollider, TransformWithRotationDoesNotChangeCenter) {
     Eigen::Vector3d center(0.0, 0.0, 0.0);
-    double radius = 5.0;
+    constexpr double radius = 5.0;
     SphereCollider sphere(center, radius, 0.0);
 
-    Eigen::Quaterniond rotation(
+    const Eigen::Quaterniond rotation(
         Eigen::AngleAxisd(M_PI / 4, Eigen::Vector3d::UnitY()));
     sphere.transform(center, rotation);
 
@@ -134,12 +134,12 @@ TEST(SphereCollider, TransformWithRotationDoesNotChangeCenter) {
 }
 
 TEST(SphereCollider, TransformWithRotationAndTranslationUpdatesCenter) {
-    Eigen::Vector3d center(0.0, 0.0, 0.0);
-    double radius = 5.0;
+    const Eigen::Vector3d center(0.0, 0.0, 0.0);
+    constexpr double radius = 5.0;
     SphereCollider sphere(center, radius, 0.0);
 
     Eigen::Vector3d newPosition(10.0, 5.0, -3.0);
-    Eigen::Quaterniond rotation(
+    const Eigen::Quaterniond rotation(
         Eigen::AngleAxisd(M_PI / 4, Eigen::Vector3d::UnitY()));
     sphere.transform(newPosition, rotation);
 

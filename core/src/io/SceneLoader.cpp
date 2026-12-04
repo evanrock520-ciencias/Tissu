@@ -45,9 +45,9 @@ void SceneLoader::loadScene(const std::string& filepath, Solver& solver,
     }
 
     for (const auto& fabricData : data.at("fabrics")) {
-        std::string name = fabricData.value("name", "cloth");
-        auto material = std::make_shared<ClothMaterial>();
-        auto cloth = std::make_shared<Cloth>(name, material);
+        const std::string name = fabricData.value("name", "cloth");
+        const auto material = std::make_shared<ClothMaterial>();
+        const auto cloth = std::make_shared<Cloth>(name, material);
 
         loadFabric(fabricData, *cloth, solver);
 
@@ -62,8 +62,8 @@ void SceneLoader::loadScene(const std::string& filepath, Solver& solver,
 
 void SceneLoader::loadFabric(const nlohmann::json& fabric, Cloth& outCloth,
                              Solver& solver) {
-    std::string type = fabric.value("type", "grid");
-    std::string name = fabric.value("name", "default");
+    const std::string type = fabric.value("type", "grid");
+    const std::string name = fabric.value("name", "default");
 
     if (fabric.contains("material")) {
         const auto& materialData = fabric.at("material");
@@ -73,9 +73,10 @@ void SceneLoader::loadFabric(const nlohmann::json& fabric, Cloth& outCloth,
         else if (materialData.is_object())
             ConfigLoader::loadMaterialFromJson(materialData,
                                                *outCloth.getMaterial());
-    } else
+    } else {
         ConfigLoader::loadMaterial("data/configs/materials/silk.json",
                                    *outCloth.getMaterial());
+    }
 
     outCloth.setName(name);
 
@@ -93,14 +94,14 @@ void SceneLoader::loadFabric(const nlohmann::json& fabric, Cloth& outCloth,
     ClothMesh mesh;
 
     if (type == "grid") {
-        int rows = fabric.value("rows", 10);
-        int cols = fabric.value("cols", 10);
-        double spacing = fabric.value("spacing", 0.1);
+        const int rows = fabric.value("rows", 10);
+        const int cols = fabric.value("cols", 10);
+        const double spacing = fabric.value("spacing", 0.1);
 
         mesh.initGrid(rows, cols, spacing, outCloth, solver, translation,
                       rotation);
     } else if (type == "mesh") {
-        std::string path = fabric.value("path", "");
+        const std::string path = fabric.value("path", "");
 
         std::vector<Eigen::Vector3d> positions;
         std::vector<int> indices;
@@ -114,10 +115,10 @@ void SceneLoader::loadFabric(const nlohmann::json& fabric, Cloth& outCloth,
     }
 
     if (fabric.contains("pins")) {
-        auto pins = fabric.at("pins");
-        auto mode = pins.value("mode", "none");
-        auto compliance = pins.value("compliance", 0.0);
-        auto threshold = pins.value("threshold", 0.1);
+        const auto pins = fabric.at("pins");
+        const auto mode = pins.value("mode", "none");
+        const auto compliance = pins.value("compliance", 0.0);
+        const auto threshold = pins.value("threshold", 0.1);
 
         if (mode == "top_corners")
             outCloth.setPin(Pin(TOP_CORNERS, compliance, threshold));
@@ -127,44 +128,45 @@ void SceneLoader::loadFabric(const nlohmann::json& fabric, Cloth& outCloth,
 }
 
 void SceneLoader::loadCollider(const nlohmann::json& collider, World& world) {
-    std::string type = collider.value("type", "plane");
-    double friction = collider.value("friction", 0.2);
-    std::string name = collider.value("name", "");
+    const std::string type = collider.value("type", "plane");
+    const double friction = collider.value("friction", 0.2);
+    const std::string name = collider.value("name", "");
 
     if (type == "plane") {
-        Eigen::Vector3d origin = ConfigLoader::jsonToVector(
+        const Eigen::Vector3d origin = ConfigLoader::jsonToVector(
             collider.value("origin", nlohmann::json{0.0, 0.0, 0.0}));
-        Eigen::Vector3d normal = ConfigLoader::jsonToVector(
+        const Eigen::Vector3d normal = ConfigLoader::jsonToVector(
             collider.value("normal", nlohmann::json{0.0, 1.0, 0.0}));
 
         world.addPlaneCollider(origin, normal, friction, name);
     }
 
     else if (type == "sphere") {
-        Eigen::Vector3d center = ConfigLoader::jsonToVector(
+        const Eigen::Vector3d center = ConfigLoader::jsonToVector(
             collider.value("center", nlohmann::json{0.0, 0.0, 0.0}));
-        double radius = collider.value("radius", 1.0);
+        const double radius = collider.value("radius", 1.0);
 
         world.addSphereCollider(center, radius, friction, name);
     }
 
     else if (type == "capsule") {
-        Eigen::Vector3d start = ConfigLoader::jsonToVector(
+        const Eigen::Vector3d start = ConfigLoader::jsonToVector(
             collider.value("start", nlohmann::json{0.0, 0.0, 0.0}));
-        Eigen::Vector3d end = ConfigLoader::jsonToVector(
+        const Eigen::Vector3d end = ConfigLoader::jsonToVector(
             collider.value("end", nlohmann::json{0.0, 4.0, 0.0}));
-        double radius = collider.value("radius", 1.0);
+        const double radius = collider.value("radius", 1.0);
 
         world.addCapsuleCollider(start, end, radius, friction, name);
     }
 
     else if (type == "mesh") {
-        std::string path = collider.value("path", "");
+        const std::string path = collider.value("path", "");
         world.addMeshCollider(path, friction, name);
     }
 
-    else
+    else {
         throw std::invalid_argument("Unknown collider " + type);
+    }
 }
 
 SceneHeader SceneLoader::getSceneHeader(const std::string& filepath) {
@@ -189,29 +191,31 @@ SceneHeader SceneLoader::getSceneHeader(const std::string& filepath) {
             header.version = data["version"].get<float>();
         else
             header.version = std::stof(data["version"].get<std::string>());
-    } else
-        header.version = 1.0f;
+    } else {
+        header.version = 1.0F;
+    }
     header.name = data.value("name", "Untitled Scene");
     if (data.contains("physics")) {
         if (data["physics"].is_string())
             header.physics_preset = data["physics"].get<std::string>();
         else
             header.physics_preset = "custom";
-    } else
+    } else {
         header.physics_preset = "default";
+    }
     for (const auto& fabricData : data.at("fabrics")) {
         SceneHeader::FabricInfo info;
         info.name = fabricData.value("name", "cloth");
         info.type = fabricData.value("type", "grid");
-        if (info.type == "mesh")
+        if (info.type == "mesh") {
             info.source =
                 std::filesystem::path(fabricData.value("path", "unknown"))
                     .stem()
                     .string();
-        else if (info.type == "grid") {
+        } else if (info.type == "grid") {
             info.rows = fabricData.value("rows", 0);
             info.cols = fabricData.value("cols", 0);
-            info.spacing = fabricData.value("spacing", 0.0f);
+            info.spacing = fabricData.value("spacing", 0.0F);
         }
         info.material =
             fabricData.contains("material")
@@ -224,7 +228,7 @@ SceneHeader SceneLoader::getSceneHeader(const std::string& filepath) {
                 : "default_material";
         info.pin_mode = "none";
         if (fabricData.contains("pins")) {
-            auto pins = fabricData.at("pins");
+            const auto pins = fabricData.at("pins");
             info.pin_mode = pins.value("mode", "none");
         }
         info.translation =
@@ -249,7 +253,7 @@ SceneHeader SceneLoader::getSceneHeader(const std::string& filepath) {
         if (info.type == "sphere") {
             auto center =
                 colliderData.value("center", nlohmann::json::array({0, 0, 0}));
-            double radius = colliderData.value("radius", 0.0);
+            const double radius = colliderData.value("radius", 0.0);
             std::ostringstream ss;
             ss << std::fixed << std::setprecision(2);
             ss << "center: (" << center[0].get<double>() << ", "
@@ -276,7 +280,7 @@ SceneHeader SceneLoader::getSceneHeader(const std::string& filepath) {
                 colliderData.value("start", nlohmann::json::array({0, 0, 0}));
             auto end =
                 colliderData.value("end", nlohmann::json::array({0, 4, 0}));
-            double radius = colliderData.value("radius", 0.0);
+            const double radius = colliderData.value("radius", 0.0);
             std::ostringstream ss;
             ss << std::fixed << std::setprecision(2);
             ss << "start: (" << start[0].get<double>() << ", "

@@ -13,12 +13,15 @@ public:
                      const std::vector<Particle>& particles, double compliance);
     void solve(std::vector<Particle>& particles, double dt) override;
 
-    inline double getRestVolume() { return m_restVolume; };
+    [[nodiscard]] double getRestVolume() const { return m_restVolume; }
 
-    std::vector<int> getParticleIds() const override { return {}; }
+    [[nodiscard]] std::vector<int> getParticleIds() const override {
+        return {};
+    }
 
 protected:
-    double computeVolume(const std::vector<Particle>& particles) const;
+    [[nodiscard]] double
+    computeVolume(const std::vector<Particle>& particles) const;
 
 private:
     std::vector<Triangle> m_triangles;

@@ -8,7 +8,7 @@ using namespace Tissu;
 
 TEST(SpatialHash, QueryOnParticlePositionFindsTheParticleOnThatPosition) {
     std::vector<Particle> particles;
-    Eigen::Vector3d pos(1.0, 0.0, 0.0);
+    const Eigen::Vector3d pos(1.0, 0.0, 0.0);
 
     particles.emplace_back(pos);
 
@@ -23,10 +23,10 @@ TEST(SpatialHash, QueryOnParticlePositionFindsTheParticleOnThatPosition) {
 
 TEST(SpatialHash, QueryDoesNotFindOutOfRadioParticles) {
     std::vector<Particle> particles;
-    Eigen::Vector3d queryPos(0.0, 1.0, 0.0);
-    Eigen::Vector3d posA(10.0, 0.0, 0.0);
-    Eigen::Vector3d posB(0.0, 100.0, 0.0);
-    Eigen::Vector3d posC(10.0, 90.0, 1.0);
+    const Eigen::Vector3d queryPos(0.0, 1.0, 0.0);
+    const Eigen::Vector3d posA(10.0, 0.0, 0.0);
+    const Eigen::Vector3d posB(0.0, 100.0, 0.0);
+    const Eigen::Vector3d posC(10.0, 90.0, 1.0);
 
     particles.emplace_back(posA);
     particles.emplace_back(posB);
@@ -43,10 +43,10 @@ TEST(SpatialHash, QueryDoesNotFindOutOfRadioParticles) {
 
 TEST(SpatialHash, QueryFindsAllParticlesInRadio) {
     std::vector<Particle> particles;
-    Eigen::Vector3d queryPos(0.0, 1.0, 0.0);
-    Eigen::Vector3d posA(1.0, 0.0, 0.0);
-    Eigen::Vector3d posB(0.0, 1.0, 0.0);
-    Eigen::Vector3d posC(0.0, 0.0, 1.0);
+    const Eigen::Vector3d queryPos(0.0, 1.0, 0.0);
+    const Eigen::Vector3d posA(1.0, 0.0, 0.0);
+    const Eigen::Vector3d posB(0.0, 1.0, 0.0);
+    const Eigen::Vector3d posC(0.0, 0.0, 1.0);
 
     particles.emplace_back(posA);
     particles.emplace_back(posB);
@@ -62,8 +62,8 @@ TEST(SpatialHash, QueryFindsAllParticlesInRadio) {
 }
 
 TEST(SpatialHash, BuildWithEmptyVectorMakesQueryReturnAnEmptyVector) {
-    std::vector<Particle> particles;
-    Eigen::Vector3d queryPos(0.0, 1.0, 0.0);
+    const std::vector<Particle> particles;
+    const Eigen::Vector3d queryPos(0.0, 1.0, 0.0);
 
     SpatialHash hash(1000, 1.0);
     hash.build(particles);
@@ -76,8 +76,8 @@ TEST(SpatialHash, BuildWithEmptyVectorMakesQueryReturnAnEmptyVector) {
 
 TEST(SpatialHash, ParticleWithBorderPositionDoesNotAppearInQuery) {
     std::vector<Particle> particles;
-    Eigen::Vector3d queryPos(0.0, 0.0, 0.0);
-    Eigen::Vector3d particlePos(0.0, 1.0, 0.0);
+    const Eigen::Vector3d queryPos(0.0, 0.0, 0.0);
+    const Eigen::Vector3d particlePos(0.0, 1.0, 0.0);
 
     particles.emplace_back(particlePos);
 

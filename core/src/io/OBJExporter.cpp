@@ -20,14 +20,14 @@ void OBJExporter::exportOBJ(const std::string& filename, const Cloth& cloth,
     const std::vector<Particle>& allParticles = solver.getParticles();
 
     const std::vector<int>& pIndices = cloth.getParticleIndices();
-    for (int id : pIndices) {
+    for (const int id : pIndices) {
         const Eigen::Vector3d& pos = allParticles[id].getPosition();
         file << "v " << pos.x() << " " << pos.y() << " " << pos.z() << "\n";
     }
 
     const auto& triangles = cloth.getTriangles();
     for (const auto& t : triangles) {
-        auto getRelativeIndex = [&](int globalId) {
+        const auto getRelativeIndex = [&](int globalId) {
             for (size_t i = 0; i < pIndices.size(); ++i) {
                 if (pIndices[i] == globalId)
                     return static_cast<int>(i) + 1;

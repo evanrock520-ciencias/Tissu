@@ -92,20 +92,19 @@ public:
     };
 
     /** @return All occupied cells discovered during the last @ref build. */
-    const std::vector<CellInfo>& getOccupiedCells() const {
+    [[nodiscard]] const std::vector<CellInfo>& getOccupiedCells() const {
         return m_occupiedCells;
     }
 
     /** @brief Returns the particle index range for a given hash slot. */
-    inline void getCellParticles(int hashSlot, int& outStart,
-                                 int& outEnd) const {
+    void getCellParticles(int hashSlot, int& outStart, int& outEnd) const {
         outStart = m_cellStart[hashSlot];
         outEnd = m_cellStart[hashSlot + 1];
     }
 
     /** @return Particle indices sorted by hash slot (built during @ref build).
      */
-    const std::vector<int>& getParticleIndices() const {
+    [[nodiscard]] const std::vector<int>& getParticleIndices() const {
         return m_particleIndices;
     }
 
@@ -123,7 +122,7 @@ public:
     }
 
     /** @return Current grid cell side length in world units. */
-    double getCellSize() const { return m_cellSize; }
+    [[nodiscard]] double getCellSize() const { return m_cellSize; }
 
 private:
     /**
@@ -138,10 +137,10 @@ private:
      * @param z Grid coordinate on the Z axis.
      * @return  Hash table index in the range [0, m_tableSize).
      */
-    inline int hashCoords(int x, int y, int z) const {
-        unsigned int h = (static_cast<unsigned int>(x) * 73856093) ^
-                         (static_cast<unsigned int>(y) * 19349663) ^
-                         (static_cast<unsigned int>(z) * 83492791);
+    [[nodiscard]] int hashCoords(int x, int y, int z) const {
+        const unsigned int h = (static_cast<unsigned int>(x) * 73856093) ^
+                               (static_cast<unsigned int>(y) * 19349663) ^
+                               (static_cast<unsigned int>(z) * 83492791);
         return static_cast<int>(h & m_tableMask);
     }
 
@@ -153,8 +152,8 @@ private:
      * @param gy  Output grid coordinate on the Y axis.
      * @param gz  Output grid coordinate on the Z axis.
      */
-    inline void posToGrid(const Eigen::Vector3d& pos, int& gx, int& gy,
-                          int& gz) const {
+    void posToGrid(const Eigen::Vector3d& pos, int& gx, int& gy,
+                   int& gz) const {
         gx = static_cast<int>(std::floor(pos.x() * m_invCellSize));
         gy = static_cast<int>(std::floor(pos.y() * m_invCellSize));
         gz = static_cast<int>(std::floor(pos.z() * m_invCellSize));

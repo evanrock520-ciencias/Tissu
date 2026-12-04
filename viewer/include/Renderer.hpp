@@ -32,7 +32,7 @@ struct RenderMesh {
     unsigned int ebo = 0;
     std::vector<unsigned int> indices;
     std::string name;
-    float color[4] = {0.99f, 0.96f, 0.72f, 1.0f};
+    float color[4] = {0.99F, 0.96F, 0.72F, 1.0F};
 };
 
 class Renderer {
@@ -48,7 +48,7 @@ public:
     void updateTopology();
 
     void updateColor(float* color);
-    void updateColor(size_t index, float* color);
+    void updateColor(size_t index, const float* color);
     void updateAmbient(float ambient);
     void updateDifusse(float difusse);
     void updateSheenAmount(float sheenAmount);
@@ -59,19 +59,19 @@ public:
     void clearClothMeshes();
     void addClothMesh(const std::string& name,
                       const std::vector<unsigned int>& indices);
-    inline const std::vector<RenderMesh>& getClothMeshes() const {
+    [[nodiscard]] const std::vector<RenderMesh>& getClothMeshes() const {
         return m_clothMeshes;
     }
-    inline std::vector<RenderMesh>& getClothMeshes() { return m_clothMeshes; }
+    std::vector<RenderMesh>& getClothMeshes() { return m_clothMeshes; }
 
-    inline void setIndices(const std::vector<unsigned int>& indices) {
+    void setIndices(const std::vector<unsigned int>& indices) {
         m_indices = indices;
         clearClothMeshes();
         addClothMesh("DefaultCloth", indices);
     }
-    inline void setShaderPath(const std::string& path) { m_shaderPath = path; }
-    inline void setShowColliders(bool v) { m_showColliders = v; }
-    inline bool getShowColliders() const { return m_showColliders; }
+    void setShaderPath(const std::string& path) { m_shaderPath = path; }
+    void setShowColliders(bool v) { m_showColliders = v; }
+    [[nodiscard]] bool getShowColliders() const { return m_showColliders; }
 
 private:
     Shader m_shader;

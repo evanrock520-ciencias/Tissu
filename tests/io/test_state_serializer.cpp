@@ -85,7 +85,7 @@ TEST_F(StateSerializerTest, CrcMismatch) {
 
     std::fstream f(m_tempFile, std::ios::binary | std::ios::in | std::ios::out);
     f.seekp(40);
-    char corrupted = 0xFF;
+    constexpr char corrupted = 0xFF;
     f.write(&corrupted, 1);
     f.close();
 
@@ -132,7 +132,7 @@ TEST_F(StateSerializerTest, RoundTripParticleState) {
     Solver loadedSolver;
     World loadedWorld;
 
-    loadedSolver.addParticle(Eigen::Vector3d(0.0, 0.0, 0.0));
+    loadedSolver.addParticle(Particle(Eigen::Vector3d::Zero()));
 
     StateSerializer::load(m_tempFile.string(), loadedSolver, loadedWorld);
 
@@ -147,8 +147,8 @@ TEST_F(StateSerializerTest, RoundTripParticleState) {
 TEST_F(StateSerializerTest, RoundTripParticles) {
     Solver solver;
     World world;
-    auto material = std::make_shared<ClothMaterial>();
-    auto cloth = std::make_shared<Cloth>("test", material);
+    const auto material = std::make_shared<ClothMaterial>();
+    const auto cloth = std::make_shared<Cloth>("test", material);
 
     ClothMesh mesh;
     mesh.initGrid(50, 50, 0.05, *cloth, solver);
@@ -161,8 +161,8 @@ TEST_F(StateSerializerTest, RoundTripParticles) {
 
     Solver loadedSolver;
     World loadedWorld;
-    auto loadedMaterial = std::make_shared<ClothMaterial>();
-    auto loadedCloth = std::make_shared<Cloth>("test", material);
+    const auto loadedMaterial = std::make_shared<ClothMaterial>();
+    const auto loadedCloth = std::make_shared<Cloth>("test", material);
     mesh.initGrid(50, 50, 50, *loadedCloth, loadedSolver);
     StateSerializer::load(m_tempFile.string(), loadedSolver, loadedWorld);
 
@@ -181,8 +181,8 @@ TEST_F(StateSerializerTest, RoundTripParticles) {
 TEST_F(StateSerializerTest, RoundTripConstraints) {
     Solver solver;
     World world;
-    auto material = std::make_shared<ClothMaterial>();
-    auto cloth = std::make_shared<Cloth>("test", material);
+    const auto material = std::make_shared<ClothMaterial>();
+    const auto cloth = std::make_shared<Cloth>("test", material);
 
     ClothMesh mesh;
     mesh.initGrid(50, 50, 0.05, *cloth, solver);
@@ -195,8 +195,8 @@ TEST_F(StateSerializerTest, RoundTripConstraints) {
 
     Solver loadedSolver;
     World loadedWorld;
-    auto loadedMaterial = std::make_shared<ClothMaterial>();
-    auto loadedCloth = std::make_shared<Cloth>("test", material);
+    const auto loadedMaterial = std::make_shared<ClothMaterial>();
+    const auto loadedCloth = std::make_shared<Cloth>("test", material);
     mesh.initGrid(50, 50, 50, *loadedCloth, loadedSolver);
     StateSerializer::load(m_tempFile.string(), loadedSolver, loadedWorld);
 
@@ -210,18 +210,21 @@ TEST_F(StateSerializerTest, RoundTripColliders) {
     Solver solver;
     World world;
 
-    auto plane = std::make_shared<PlaneCollider>(
+    const auto plane = std::make_shared<PlaneCollider>(
         Eigen::Vector3d(0.0, 0.0, 0.0), Eigen::Vector3d(0.0, 1.0, 0.0), 0.5);
-    auto sphere = std::make_shared<SphereCollider>(
+    const auto sphere = std::make_shared<SphereCollider>(
         Eigen::Vector3d(1.0, 1.0, 1.0), 0.5, 0.3);
-    auto capsule =
+    const auto capsule =
         std::make_shared<CapsuleCollider>(0.25, Eigen::Vector3d(2.0, 2.0, 2.0),
                                           Eigen::Vector3d(3.0, 3.0, 3.0), 0.2);
 
-    std::vector<Eigen::Vector3d> vertices = {
-        {0.0, 0.0, 0.0}, {1.0, 0.0, 0.0}, {0.0, 1.0, 0.0}};
-    std::vector<std::array<int, 3>> triangles = {{{0, 1, 2}}};
-    auto mesh = std::make_shared<MeshCollider>(vertices, triangles, 0.4);
+    const std::vector<Eigen::Vector3d> vertices = {
+        {0.0, 0.0, 0.0},
+        {1.0, 0.0, 0.0},
+        {0.0, 1.0, 0.0},
+    };
+    const std::vector<std::array<int, 3>> triangles = {{{0, 1, 2}}};
+    const auto mesh = std::make_shared<MeshCollider>(vertices, triangles, 0.4);
 
     plane->setName("Suelo");
     sphere->setName("Esfera");
@@ -243,14 +246,15 @@ TEST_F(StateSerializerTest, RoundTripColliders) {
     Solver loadedSolver;
     World loadedWorld;
 
-    auto loadedPlane = std::make_shared<PlaneCollider>(
+    const auto loadedPlane = std::make_shared<PlaneCollider>(
         Eigen::Vector3d(0.0, 0.0, 0.0), Eigen::Vector3d(0.0, 1.0, 0.0), 0.5);
-    auto loadedSphere = std::make_shared<SphereCollider>(
+    const auto loadedSphere = std::make_shared<SphereCollider>(
         Eigen::Vector3d(1.0, 1.0, 1.0), 0.5, 0.3);
-    auto loadedCapsule =
+    const auto loadedCapsule =
         std::make_shared<CapsuleCollider>(0.25, Eigen::Vector3d(2.0, 2.0, 2.0),
                                           Eigen::Vector3d(3.0, 3.0, 3.0), 0.2);
-    auto loadedMesh = std::make_shared<MeshCollider>(vertices, triangles, 0.4);
+    const auto loadedMesh =
+        std::make_shared<MeshCollider>(vertices, triangles, 0.4);
 
     loadedWorld.addCollider(loadedPlane);
     loadedWorld.addCollider(loadedSphere);
@@ -269,27 +273,28 @@ TEST_F(StateSerializerTest, RoundTripColliders) {
         EXPECT_NEAR(colliders[idx]->getFriction(),
                     loadedColliders[idx]->getFriction(), 1e-9);
 
-        if (auto* p = dynamic_cast<PlaneCollider*>(colliders[idx].get())) {
-            auto* loadedP =
+        if (const auto* p =
+                dynamic_cast<PlaneCollider*>(colliders[idx].get())) {
+            const auto* loadedP =
                 dynamic_cast<PlaneCollider*>(loadedColliders[idx].get());
             EXPECT_TRUE(p->getOrigin().isApprox(loadedP->getOrigin()));
             EXPECT_TRUE(p->getNormal().isApprox(loadedP->getNormal()));
-        } else if (auto* s =
+        } else if (const auto* s =
                        dynamic_cast<SphereCollider*>(colliders[idx].get())) {
-            auto* loadedS =
+            const auto* loadedS =
                 dynamic_cast<SphereCollider*>(loadedColliders[idx].get());
             EXPECT_TRUE(s->getCenter().isApprox(loadedS->getCenter()));
             EXPECT_NEAR(s->getRadius(), loadedS->getRadius(), 1e-9);
-        } else if (auto* c =
+        } else if (const auto* c =
                        dynamic_cast<CapsuleCollider*>(colliders[idx].get())) {
-            auto* loadedC =
+            const auto* loadedC =
                 dynamic_cast<CapsuleCollider*>(loadedColliders[idx].get());
             EXPECT_TRUE(c->getStart().isApprox(loadedC->getStart()));
             EXPECT_TRUE(c->getEnd().isApprox(loadedC->getEnd()));
             EXPECT_NEAR(c->getRadius(), loadedC->getRadius(), 1e-9);
-        } else if (auto* m =
+        } else if (const auto* m =
                        dynamic_cast<MeshCollider*>(colliders[idx].get())) {
-            auto* loadedM =
+            const auto* loadedM =
                 dynamic_cast<MeshCollider*>(loadedColliders[idx].get());
             EXPECT_TRUE(m->getPosition().isApprox(loadedM->getPosition()));
             EXPECT_TRUE(m->getRotation().isApprox(loadedM->getRotation()));

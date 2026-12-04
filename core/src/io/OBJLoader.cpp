@@ -17,10 +17,11 @@ bool OBJLoader::load(const std::string& path,
     tinyobj::attrib_t attrib;
     std::vector<tinyobj::shape_t> shapes;
     std::vector<tinyobj::material_t> materials;
-    std::string warn, err;
+    std::string warn;
+    std::string err;
 
-    bool ret = tinyobj::LoadObj(&attrib, &shapes, &materials, &warn, &err,
-                                path.c_str());
+    const bool ret = tinyobj::LoadObj(&attrib, &shapes, &materials, &warn, &err,
+                                      path.c_str());
 
     if (!warn.empty())
         std::cout << "OBJ Warning: " << warn << std::endl;
@@ -29,13 +30,13 @@ bool OBJLoader::load(const std::string& path,
     if (!ret)
         return false;
 
-    size_t numVertices = attrib.vertices.size() / 3;
+    const size_t numVertices = attrib.vertices.size() / 3;
     outPos.reserve(numVertices);
 
     for (size_t i = 0; i < numVertices; ++i) {
-        double vx = static_cast<double>(attrib.vertices[3 * i + 0]);
-        double vy = static_cast<double>(attrib.vertices[3 * i + 1]);
-        double vz = static_cast<double>(attrib.vertices[3 * i + 2]);
+        const double vx = static_cast<double>(attrib.vertices[(3 * i) + 0]);
+        const double vy = static_cast<double>(attrib.vertices[(3 * i) + 1]);
+        const double vz = static_cast<double>(attrib.vertices[(3 * i) + 2]);
 
         outPos.emplace_back(vx, vy, vz);
     }

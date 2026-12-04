@@ -13,14 +13,14 @@ public:
     void buildFrom(const std::vector<std::unique_ptr<Constraint>>& constraints,
                    unsigned int seed);
 
-    inline int nodeCount() const { return m_nodeCount; }
-    inline int edgeCount() const { return m_edgeCount; }
+    [[nodiscard]] int nodeCount() const { return m_nodeCount; }
+    [[nodiscard]] int edgeCount() const { return m_edgeCount; }
 
-    const std::vector<int>& neighbors(int node) const {
+    [[nodiscard]] const std::vector<int>& neighbors(int node) const {
         return m_adjacency[node];
     }
-    double getWeight(int node) const { return m_weights[node]; }
-    bool hasEdge(int i, int j) const {
+    [[nodiscard]] double getWeight(int node) const { return m_weights[node]; }
+    [[nodiscard]] bool hasEdge(int i, int j) const {
         const auto& neighbors = m_adjacency[i];
         return std::find(neighbors.begin(), neighbors.end(), j) !=
                neighbors.end();

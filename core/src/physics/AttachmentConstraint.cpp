@@ -35,7 +35,8 @@ AttachmentConstraint::AttachmentConstraint(int particleId,
 Eigen::Vector3d AttachmentConstraint::computeWorldAnchor() const {
     // Vertex mode: read the world-space vertex directly from the MeshCollider
     if (m_targetVertexId >= 0) {
-        auto meshCollider = std::dynamic_pointer_cast<MeshCollider>(m_collider);
+        const auto meshCollider =
+            std::dynamic_pointer_cast<MeshCollider>(m_collider);
         if (meshCollider) {
             const auto& worldVerts = meshCollider->getWorldVertices();
             if (m_targetVertexId < static_cast<int>(worldVerts.size())) {
@@ -52,25 +53,25 @@ Eigen::Vector3d AttachmentConstraint::computeWorldAnchor() const {
 void AttachmentConstraint::solve(std::vector<Particle>& particles, double dt) {
     Particle& p = particles[m_particleId];
 
-    Eigen::Vector3d worldAnchor = computeWorldAnchor();
+    const Eigen::Vector3d worldAnchor = computeWorldAnchor();
 
-    Eigen::Vector3d dir = p.getPosition() - worldAnchor;
-    double dist = dir.norm();
+    const Eigen::Vector3d dir = p.getPosition() - worldAnchor;
+    const double dist = dir.norm();
 
     if (dist < 1e-6)
         return;
 
-    Eigen::Vector3d n = dir / dist;
-    double C = dist - m_restLength;
+    const Eigen::Vector3d n = dir / dist;
+    const double c = dist - m_restLength;
 
-    double alphaHat = m_compliance / (dt * dt);
-    double invMass = p.getInverseMass();
-    double denominator = invMass + alphaHat;
+    const double alphaHat = m_compliance / (dt * dt);
+    const double invMass = p.getInverseMass();
+    const double denominator = invMass + alphaHat;
 
     if (denominator < 1e-12)
         return;
 
-    double deltaLambda = (-C - alphaHat * m_lambda) / denominator;
+    const double deltaLambda = (-c - (alphaHat * m_lambda)) / denominator;
     m_lambda += deltaLambda;
 
     p.setPosition(p.getPosition() + n * (invMass * deltaLambda));

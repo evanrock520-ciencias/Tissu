@@ -38,7 +38,7 @@ void ConfigLoader::loadMaterialFromJson(const nlohmann::json& data,
     if (data.contains("type") && data["type"] != "material")
         throw std::invalid_argument("The given JSON is not a material preset.");
 
-    auto comp = data.at("compliance");
+    const auto comp = data.at("compliance");
 
     outMaterial.setDensity(data.value("density", 0.1));
     outMaterial.setStructuralCompliance(comp.value("structural", 1e-6));

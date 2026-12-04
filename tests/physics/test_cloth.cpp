@@ -9,11 +9,11 @@
 using namespace Tissu;
 
 TEST(Cloth, SettersAndGetters) {
-    auto material = std::make_shared<ClothMaterial>();
+    const auto material = std::make_shared<ClothMaterial>();
     const auto cloth = std::make_shared<Cloth>("test", material);
 
     // Values
-    const auto name = "Scarf";
+    const auto* const name = "Scarf";
     constexpr auto cols = 50;
     constexpr auto rows = 50;
     constexpr auto restVolume = 100.0;
@@ -40,7 +40,7 @@ TEST(Cloth, SettersAndGetters) {
 TEST(Cloth, ClearFabric) {
     Solver solver;
 
-    auto material = std::make_shared<ClothMaterial>();
+    const auto material = std::make_shared<ClothMaterial>();
     const auto cloth = std::make_shared<Cloth>("test", material);
     ClothMesh mesh;
     mesh.initGrid(50, 50, 0.05, *cloth, solver);

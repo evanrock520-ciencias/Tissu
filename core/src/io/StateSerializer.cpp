@@ -29,7 +29,7 @@ bool StateSerializer::save(const std::string& path, Solver& solver,
     std::vector<uint8_t> buf;
     buf.reserve(1024 * 1024);
 
-    auto write = [&](const void* data, size_t size) {
+    const auto write = [&](const void* data, size_t size) {
         const uint8_t* ptr = reinterpret_cast<const uint8_t*>(data);
         buf.insert(buf.end(), ptr, ptr + size);
     };
@@ -45,7 +45,7 @@ bool StateSerializer::save(const std::string& path, Solver& solver,
     write(&time, sizeof(double));
     write(&count, sizeof(uint32_t));
 
-    size_t crcOffset = buf.size();
+    const size_t crcOffset = buf.size();
     uint32_t crcPlaceholder = 0x00000000;
     write(&crcPlaceholder, sizeof(uint32_t));
 
@@ -116,8 +116,8 @@ bool StateSerializer::save(const std::string& path, Solver& solver,
             write(start.data(), 3 * sizeof(double));
             write(end.data(), 3 * sizeof(double));
             write(&radius, sizeof(double));
-        } else if (const auto* m =
-                       dynamic_cast<const MeshCollider*>(collider.get())) {
+        } else if (dynamic_cast<const MeshCollider*>(collider.get()) !=
+                   nullptr) {
             uint8_t type = 3;
             write(&type, sizeof(uint8_t));
             write(&friction, sizeof(double));
@@ -167,7 +167,7 @@ bool StateSerializer::load(const std::string& path, Solver& solver,
         return false;
 
     size_t cursor = 0;
-    auto read = [&](void* dst, size_t size) -> bool {
+    const auto read = [&](void* dst, size_t size) -> bool {
         if (cursor + size > buf.size())
             return false;
         memcpy(dst, buf.data() + cursor, size);
@@ -185,7 +185,7 @@ bool StateSerializer::load(const std::string& path, Solver& solver,
     memcpy(&storedCrc, buf.data() + CRC_OFFSET, sizeof(uint32_t));
 
     memset(buf.data() + CRC_OFFSET, 0, sizeof(uint32_t));
-    uint32_t computedCrc = computeCRC32(buf.data(), buf.size());
+    const uint32_t computedCrc = computeCRC32(buf.data(), buf.size());
     memcpy(buf.data() + CRC_OFFSET, &storedCrc, sizeof(uint32_t));
 
     if (storedCrc != computedCrc) {
@@ -195,8 +195,10 @@ bool StateSerializer::load(const std::string& path, Solver& solver,
 
     // Header
     cursor = 6;
-    uint8_t version, flags;
-    uint32_t frame, count;
+    uint8_t version;
+    uint8_t flags;
+    uint32_t frame;
+    uint32_t count;
     double time;
 
     if (!read(&version, 1))
@@ -222,8 +224,10 @@ bool StateSerializer::load(const std::string& path, Solver& solver,
     }
 
     // World
-    Eigen::Vector3d gravity, wind;
-    double density, thickness;
+    Eigen::Vector3d gravity;
+    Eigen::Vector3d wind;
+    double density;
+    double thickness;
 
     if (!read(&gravity, 3 * sizeof(double)))
         return false;
@@ -243,7 +247,7 @@ bool StateSerializer::load(const std::string& path, Solver& solver,
     uint32_t collidersCount;
     if (!read(&collidersCount, sizeof(uint32_t)))
         return false;
-    auto& colliders = world.getColliders();
+    const auto& colliders = world.getColliders();
 
     if (colliders.size() < collidersCount) {
         Logger::error("Not enough collider slots: '" +
@@ -253,8 +257,10 @@ bool StateSerializer::load(const std::string& path, Solver& solver,
     }
 
     for (size_t idx = 0; idx < collidersCount; idx++) {
-        Eigen::Vector3d pos, prevPos;
-        Eigen::Quaterniond rot, prevRot;
+        Eigen::Vector3d pos;
+        Eigen::Vector3d prevPos;
+        Eigen::Quaterniond rot;
+        Eigen::Quaterniond prevRot;
 
         if (!read(pos.data(), 3 * sizeof(double)))
             return false;
@@ -311,7 +317,8 @@ bool StateSerializer::load(const std::string& path, Solver& solver,
             break;
         }
         case 1: {
-            Eigen::Vector3d origin, normal;
+            Eigen::Vector3d origin;
+            Eigen::Vector3d normal;
 
             if (!read(origin.data(), 3 * sizeof(double)))
                 return false;
@@ -331,7 +338,8 @@ bool StateSerializer::load(const std::string& path, Solver& solver,
             break;
         }
         case 2: {
-            Eigen::Vector3d start, end;
+            Eigen::Vector3d start;
+            Eigen::Vector3d end;
             double radius;
 
             if (!read(start.data(), 3 * sizeof(double)))
@@ -383,7 +391,8 @@ bool StateSerializer::load(const std::string& path, Solver& solver,
     }
 
     for (size_t idx = 0; idx < count; ++idx) {
-        Eigen::Vector3d pos, oldPos;
+        Eigen::Vector3d pos;
+        Eigen::Vector3d oldPos;
         double invMass;
 
         if (!read(pos.data(), 3 * sizeof(double)))
@@ -404,7 +413,7 @@ bool StateSerializer::load(const std::string& path, Solver& solver,
     if (!read(&constraintsCount, sizeof(uint32_t)))
         return false;
 
-    auto& constraints = solver.getConstraints();
+    const auto& constraints = solver.getConstraints();
     if (constraints.size() != constraintsCount) {
         Logger::error("Constraints size mismatch: '" +
                       std::to_string(constraintsCount) + "' rather than '" +
@@ -463,17 +472,14 @@ bool StateSerializer::validate(const std::string& path) {
     memcpy(&storedCrc, buf.data() + CRC_OFFSET, sizeof(uint32_t));
 
     memset(buf.data() + CRC_OFFSET, 0, sizeof(uint32_t));
-    uint32_t computedCrc = computeCRC32(buf.data(), buf.size());
+    const uint32_t computedCrc = computeCRC32(buf.data(), buf.size());
     memcpy(buf.data() + CRC_OFFSET, &storedCrc, sizeof(uint32_t));
 
     if (storedCrc != computedCrc)
         return false;
 
-    uint8_t version = buf[6];
-    if (version != VERSION)
-        return false;
-
-    return true;
+    const uint8_t version = buf[6];
+    return version == VERSION;
 }
 
 StateInfo StateSerializer::getStateInfo(const std::string& path) {

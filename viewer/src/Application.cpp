@@ -31,38 +31,17 @@
 #include "physics/Solver.hpp"
 #include "utils/Logger.hpp"
 
-extern IMGUI_IMPL_API void ImGui_ImplGlfw_CursorPosCallback(GLFWwindow* window,
-                                                            double x, double y);
-extern IMGUI_IMPL_API void
-ImGui_ImplGlfw_MouseButtonCallback(GLFWwindow* window, int button, int action,
-                                   int mods);
-extern IMGUI_IMPL_API void ImGui_ImplGlfw_ScrollCallback(GLFWwindow* window,
-                                                         double xoffset,
-                                                         double yoffset);
-extern IMGUI_IMPL_API void ImGui_ImplGlfw_KeyCallback(GLFWwindow* window,
-                                                      int key, int scancode,
-                                                      int action, int mods);
-extern IMGUI_IMPL_API void ImGui_ImplGlfw_CharCallback(GLFWwindow* window,
-                                                       unsigned int c);
-
-namespace Tissu {
-namespace Viewer {
+namespace Tissu::Viewer {
 
 Application::Application()
-    : m_window(nullptr),
-      m_solver(nullptr),
-      m_renderer(nullptr),
-      m_camera(nullptr),
-      m_deltaTime(0.0),
-      m_lastFrame(0.0),
-      m_isPaused(false) {
+    : m_solver(nullptr), m_renderer(nullptr), m_camera(nullptr) {
     m_world = std::make_shared<World>();
     m_solver = std::make_shared<Solver>();
     m_isGridScene = true;
     m_initRows = 40;
     m_initCols = 40;
     m_initSpacing = 0.1;
-    auto defaultMat = std::make_shared<ClothMaterial>();
+    const auto defaultMat = std::make_shared<ClothMaterial>();
     m_cloth = std::make_shared<Cloth>("MainCloth", defaultMat);
 }
 
@@ -100,14 +79,12 @@ bool Application::init(int width, int height, const std::string& title,
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
-    (void)io;
     ImGui::StyleColorsDark();
 
-    float fontSize = 24.0f;
-    float scale = 2.0f;
+    constexpr float scale = 2.0F;
     io.Fonts->AddFontDefault();
     ImGui::GetStyle().ScaleAllSizes(scale);
-    io.FontGlobalScale = 1.0f;
+    io.FontGlobalScale = 1.0F;
 
     ImGui_ImplGlfw_InitForOpenGL(m_window, false);
     ImGui_ImplOpenGL3_Init("#version 330");
@@ -126,8 +103,8 @@ bool Application::init(int width, int height, const std::string& title,
             app->m_firstMouse = false;
         }
 
-        float xoffset = static_cast<float>(xpos - app->m_lastX);
-        float yoffset = static_cast<float>(app->m_lastY - ypos);
+        const float xoffset = static_cast<float>(xpos - app->m_lastX);
+        const float yoffset = static_cast<float>(app->m_lastY - ypos);
 
         app->m_lastX = xpos;
         app->m_lastY = ypos;
@@ -196,11 +173,12 @@ bool Application::init(int width, int height, const std::string& title,
         return false;
     }
 
-    int bufferWidth, bufferHeight;
+    int bufferWidth;
+    int bufferHeight;
     glfwGetFramebufferSize(m_window, &bufferWidth, &bufferHeight);
 
-    m_camera = std::make_unique<Camera>(Eigen::Vector3f(1.0f, 1.0f, 5.0f),
-                                        Eigen::Vector3f(1.0f, 1.0f, 0.0f));
+    m_camera = std::make_unique<Camera>(Eigen::Vector3f(1.0F, 1.0F, 5.0F),
+                                        Eigen::Vector3f(1.0F, 1.0F, 0.0F));
 
     if (bufferHeight > 0) {
         m_camera->setAspectRatio(static_cast<float>(bufferWidth) /
@@ -215,7 +193,7 @@ void Application::run() {
     m_lastFrame = glfwGetTime();
 
     while (!glfwWindowShouldClose(m_window)) {
-        double currentFrame = glfwGetTime();
+        const double currentFrame = glfwGetTime();
         m_deltaTime = currentFrame - m_lastFrame;
         m_lastFrame = currentFrame;
         if (m_deltaTime > 0.05)
@@ -246,7 +224,8 @@ void Application::processInput() {
         glfwSetWindowShouldClose(m_window, true);
 
     static bool spaceWasPressed = false;
-    bool spaceIsPressed = (glfwGetKey(m_window, GLFW_KEY_SPACE) == GLFW_PRESS);
+    const bool spaceIsPressed =
+        (glfwGetKey(m_window, GLFW_KEY_SPACE) == GLFW_PRESS);
 
     if (spaceIsPressed && !spaceWasPressed) {
         m_isPaused = !m_isPaused;
@@ -255,24 +234,24 @@ void Application::processInput() {
     spaceWasPressed = spaceIsPressed;
 
     static bool sWasPressed = false;
-    bool sIsPressed = (glfwGetKey(m_window, GLFW_KEY_S) == GLFW_PRESS);
+    const bool sIsPressed = (glfwGetKey(m_window, GLFW_KEY_S) == GLFW_PRESS);
 
     if (sIsPressed && !sWasPressed) {
-        int frame = m_solver->getCurrentFrame();
-        const std::string& cloth_name = m_cloth->getName();
-        std::string name = "data/snapshots/" + cloth_name + "On" +
-                           std::to_string(frame) + ".obj";
+        const int frame = m_solver->getCurrentFrame();
+        const std::string& clothName = m_cloth->getName();
+        const std::string name = "data/snapshots/" + clothName + "On" +
+                                 std::to_string(frame) + ".obj";
         OBJExporter::exportOBJ(name, *m_cloth, *m_solver);
         Logger::info("Taking snapshot: " + name);
     }
     sWasPressed = sIsPressed;
 
     static bool gWasPressed = false;
-    bool gIsPressed = (glfwGetKey(m_window, GLFW_KEY_G) == GLFW_PRESS);
+    const bool gIsPressed = (glfwGetKey(m_window, GLFW_KEY_G) == GLFW_PRESS);
 
     if (gIsPressed && !gWasPressed) {
-        int frame = m_solver->getCurrentFrame();
-        std::string name =
+        const int frame = m_solver->getCurrentFrame();
+        const std::string name =
             "data/states/frame" + std::to_string(frame) + ".tissu";
         StateSerializer::save(name, *m_solver, *m_world);
         Logger::info("Saving state: " + name);
@@ -280,23 +259,24 @@ void Application::processInput() {
     gWasPressed = gIsPressed;
 
     static bool rWasPressed = false;
-    bool rIsPressed = (glfwGetKey(m_window, GLFW_KEY_R) == GLFW_PRESS);
+    const bool rIsPressed = (glfwGetKey(m_window, GLFW_KEY_R) == GLFW_PRESS);
 
     if (rIsPressed && !rWasPressed) {
         resetSimulation();
     }
     rWasPressed = rIsPressed;
 
-    bool leftMousePressed =
+    const bool leftMousePressed =
         (glfwGetMouseButton(m_window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
 
     if (leftMousePressed && !m_leftMouseWasPressed) {
-        int bufferWidth, bufferHeight;
+        int bufferWidth;
+        int bufferHeight;
         glfwGetFramebufferSize(m_window, &bufferWidth, &bufferHeight);
 
-        Ray ray = m_camera->screenToWorldRay(static_cast<float>(m_lastX),
-                                             static_cast<float>(m_lastY),
-                                             bufferWidth, bufferHeight);
+        const Ray ray = m_camera->screenToWorldRay(static_cast<float>(m_lastX),
+                                                   static_cast<float>(m_lastY),
+                                                   bufferWidth, bufferHeight);
 
         m_grabbedParticleIndex =
             findClosestParticleToRay(ray, m_solver->getParticles());
@@ -304,23 +284,24 @@ void Application::processInput() {
             m_isGrabbing = true;
             const Particle& grabbed =
                 m_solver->getParticles()[m_grabbedParticleIndex];
-            Eigen::Vector3d particlePos = grabbed.getPosition();
-            Eigen::Vector3d rayOrigin = ray.getOrigin();
-            Eigen::Vector3d rayDir = ray.getDirection();
+            const Eigen::Vector3d particlePos = grabbed.getPosition();
+            const Eigen::Vector3d rayOrigin = ray.getOrigin();
+            const Eigen::Vector3d rayDir = ray.getDirection();
 
             m_grabDistance = (particlePos - rayOrigin).dot(rayDir);
         }
     }
 
     if (m_isGrabbing && leftMousePressed) {
-        int bufferWidth, bufferHeight;
+        int bufferWidth;
+        int bufferHeight;
         glfwGetFramebufferSize(m_window, &bufferWidth, &bufferHeight);
 
-        Ray ray = m_camera->screenToWorldRay(static_cast<float>(m_lastX),
-                                             static_cast<float>(m_lastY),
-                                             bufferWidth, bufferHeight);
+        const Ray ray = m_camera->screenToWorldRay(static_cast<float>(m_lastX),
+                                                   static_cast<float>(m_lastY),
+                                                   bufferWidth, bufferHeight);
 
-        Eigen::Vector3d newPinPos =
+        const Eigen::Vector3d newPinPos =
             ray.getOrigin() + m_grabDistance * ray.getDirection().normalized();
         m_solver->addPin(m_grabbedParticleIndex, newPinPos);
     }
@@ -335,12 +316,13 @@ void Application::processInput() {
 
     // Hover detection for vertex info overlay
     if (!m_isGrabbing) {
-        int bufferWidth, bufferHeight;
+        int bufferWidth;
+        int bufferHeight;
         glfwGetFramebufferSize(m_window, &bufferWidth, &bufferHeight);
 
-        Ray hoverRay = m_camera->screenToWorldRay(static_cast<float>(m_lastX),
-                                                  static_cast<float>(m_lastY),
-                                                  bufferWidth, bufferHeight);
+        const Ray hoverRay = m_camera->screenToWorldRay(
+            static_cast<float>(m_lastX), static_cast<float>(m_lastY),
+            bufferWidth, bufferHeight);
 
         m_hoveredParticleIndex =
             findClosestParticleToRay(hoverRay, m_solver->getParticles());
@@ -357,7 +339,7 @@ void Application::update() {
 }
 
 void Application::render() {
-    glClearColor(0.12f, 0.12f, 0.12f, 1.0f);
+    glClearColor(0.12F, 0.12F, 0.12F, 1.0F);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
     m_renderer->render(*m_solver, *m_camera);
@@ -366,21 +348,22 @@ void Application::render() {
     if (!m_showVertexInfo)
         return;
 
-    int bufferWidth, bufferHeight;
+    int bufferWidth;
+    int bufferHeight;
     glfwGetFramebufferSize(m_window, &bufferWidth, &bufferHeight);
     ImDrawList* drawList = ImGui::GetForegroundDrawList();
 
     // Draw hovered particle info
     if (m_hoveredParticleIndex != -1) {
         const auto& p = m_solver->getParticles()[m_hoveredParticleIndex];
-        ImVec2 screenPos =
+        const ImVec2 screenPos =
             worldToScreen(p.getPosition(), bufferWidth, bufferHeight);
 
         if (screenPos.x >= 0) {
-            drawList->AddCircleFilled(screenPos, 6.0f,
+            drawList->AddCircleFilled(screenPos, 6.0F,
                                       IM_COL32(255, 60, 60, 255));
-            drawList->AddCircle(screenPos, 8.0f, IM_COL32(255, 255, 255, 200),
-                                0, 2.0f);
+            drawList->AddCircle(screenPos, 8.0F, IM_COL32(255, 255, 255, 200),
+                                0, 2.0F);
 
             char label[128];
             snprintf(label, sizeof(label), "Particle %d",
@@ -400,7 +383,7 @@ void Application::render() {
     if (m_hoveredColliderVertexIndex != -1 && m_hoveredColliderIndex != -1) {
         const auto& colliders = m_world->getColliders();
         if (m_hoveredColliderIndex < static_cast<int>(colliders.size())) {
-            auto* mc = dynamic_cast<const MeshCollider*>(
+            const auto* mc = dynamic_cast<const MeshCollider*>(
                 colliders[m_hoveredColliderIndex].get());
             if (mc) {
                 const auto& wv = mc->getWorldVertices();
@@ -408,15 +391,15 @@ void Application::render() {
                     static_cast<int>(wv.size())) {
                     const Eigen::Vector3d& vtxPos =
                         wv[m_hoveredColliderVertexIndex];
-                    ImVec2 screenPos =
+                    const ImVec2 screenPos =
                         worldToScreen(vtxPos, bufferWidth, bufferHeight);
 
                     if (screenPos.x >= 0) {
-                        drawList->AddCircleFilled(screenPos, 6.0f,
+                        drawList->AddCircleFilled(screenPos, 6.0F,
                                                   IM_COL32(60, 220, 60, 255));
-                        drawList->AddCircle(screenPos, 8.0f,
+                        drawList->AddCircle(screenPos, 8.0F,
                                             IM_COL32(255, 255, 255, 200), 0,
-                                            2.0f);
+                                            2.0F);
 
                         char label[128];
                         snprintf(label, sizeof(label), "Collider Vertex %d",
@@ -529,36 +512,40 @@ void Application::drawUI() {
                                 ImGuiTreeNodeFlags_DefaultOpen)) {
         auto& meshes = m_renderer->getClothMeshes();
         for (size_t i = 0; i < meshes.size(); ++i) {
-            float col[4] = {meshes[i].color[0], meshes[i].color[1],
-                            meshes[i].color[2], meshes[i].color[3]};
-            std::string label = "Color: " + meshes[i].name;
+            float col[4] = {
+                meshes[i].color[0],
+                meshes[i].color[1],
+                meshes[i].color[2],
+                meshes[i].color[3],
+            };
+            const std::string label = "Color: " + meshes[i].name;
             if (ImGui::ColorEdit4(label.c_str(), col)) {
                 m_renderer->updateColor(i, col);
             }
         }
         ImGui::Spacing();
 
-        static float ambient = 0.4f;
+        static float ambient = 0.4F;
         if (ImGui::SliderFloat("Ambient", &ambient, 0.0, 1.0))
             m_renderer->updateAmbient(ambient);
 
-        static float diffuse = 0.8f;
+        static float diffuse = 0.8F;
         if (ImGui::SliderFloat("Difusse", &diffuse, 0.0, 1.0))
             m_renderer->updateDifusse(diffuse);
 
-        static float sheenAmount = 0.2f;
+        static float sheenAmount = 0.2F;
         if (ImGui::SliderFloat("Sheen Amount", &sheenAmount, 0.0, 1.0))
             m_renderer->updateSheenAmount(sheenAmount);
 
-        static float sheenWidth = 0.4f;
+        static float sheenWidth = 0.4F;
         if (ImGui::SliderFloat("Sheen Width", &sheenWidth, 0.0, 1.0))
             m_renderer->updateSheenWidth(sheenWidth);
 
-        static float anisotropy = 0.8f;
+        static float anisotropy = 0.8F;
         if (ImGui::SliderFloat("Anisotrophy", &anisotropy, 0.0, 1.0))
             m_renderer->updateAnisotropy(anisotropy);
 
-        static float anisotropyWidth = 0.2f;
+        static float anisotropyWidth = 0.2F;
         if (ImGui::SliderFloat("Anisotrophy Width", &anisotropyWidth, 0.0, 1.0))
             m_renderer->updateAnisotropyWidth(anisotropyWidth);
     }
@@ -603,7 +590,7 @@ void Application::drawUI() {
                         m_hoveredColliderVertexIndex);
             const auto& colliders = m_world->getColliders();
             if (m_hoveredColliderIndex < static_cast<int>(colliders.size())) {
-                auto* mc = dynamic_cast<const MeshCollider*>(
+                const auto* mc = dynamic_cast<const MeshCollider*>(
                     colliders[m_hoveredColliderIndex].get());
                 if (mc && m_hoveredColliderVertexIndex <
                               static_cast<int>(mc->getWorldVertices().size())) {
@@ -626,9 +613,9 @@ void Application::drawUI() {
     }
 
     if (ImGui::CollapsingHeader("Global Physics")) {
-        static float gY = -9.81f;
-        if (ImGui::SliderFloat("Gravity Y", &gY, -20.0f, 2.0f)) {
-            Eigen::Vector3d gravityVector(0, gY, 0);
+        static float gY = -9.81F;
+        if (ImGui::SliderFloat("Gravity Y", &gY, -20.0F, 2.0F)) {
+            const Eigen::Vector3d gravityVector(0, gY, 0);
             m_world->setGravity(gravityVector);
             if (m_gravityForce) {
                 m_gravityForce->setGravity(gravityVector);
@@ -644,14 +631,16 @@ void Application::drawUI() {
 
         if (ImGui::CollapsingHeader("Wind", ImGuiTreeNodeFlags_DefaultOpen)) {
             static bool windEnabled = false;
-            static float windStrength = 1.0f;
-            static float windDir[3] = {float(m_world->getWind()[0]),
-                                       float(m_world->getWind()[1]),
-                                       float(m_world->getWind()[2])};
+            static float windStrength = 1.0F;
+            static float windDir[3] = {
+                float(m_world->getWind()[0]),
+                float(m_world->getWind()[1]),
+                float(m_world->getWind()[2]),
+            };
 
             ImGui::Checkbox("Enable Wind", &windEnabled);
 
-            ImGui::SliderFloat("Strength", &windStrength, 0.0f, 20.0f);
+            ImGui::SliderFloat("Strength", &windStrength, 0.0F, 20.0F);
 
             ImGui::InputFloat3("Direction", windDir);
 
@@ -662,7 +651,7 @@ void Application::drawUI() {
             }
 
             if (windEnabled) {
-                Eigen::Vector3d wind = dir * windStrength;
+                const Eigen::Vector3d wind = dir * windStrength;
                 m_world->setWind(wind);
                 if (m_aeroForce)
                     m_aeroForce->setWind(wind);
@@ -705,19 +694,19 @@ void Application::syncVisualTopology() {
 
 ImVec2 Application::worldToScreen(const Eigen::Vector3d& worldPos, int width,
                                   int height) {
-    Eigen::Matrix4f viewProj =
+    const Eigen::Matrix4f viewProj =
         m_camera->getProjectionMatrix() * m_camera->getViewMatrix();
-    Eigen::Vector4f pos4(static_cast<float>(worldPos.x()),
-                         static_cast<float>(worldPos.y()),
-                         static_cast<float>(worldPos.z()), 1.0f);
+    const Eigen::Vector4f pos4(static_cast<float>(worldPos.x()),
+                               static_cast<float>(worldPos.y()),
+                               static_cast<float>(worldPos.z()), 1.0F);
     Eigen::Vector4f clip = viewProj * pos4;
 
-    if (clip.w() <= 0.0f)
+    if (clip.w() <= 0.0F)
         return ImVec2(-1, -1);
 
     Eigen::Vector3f ndc = clip.head<3>() / clip.w();
-    float screenX = (ndc.x() + 1.0f) * 0.5f * static_cast<float>(width);
-    float screenY = (1.0f - ndc.y()) * 0.5f * static_cast<float>(height);
+    const float screenX = (ndc.x() + 1.0F) * 0.5F * static_cast<float>(width);
+    const float screenY = (1.0F - ndc.y()) * 0.5F * static_cast<float>(height);
 
     return ImVec2(screenX, screenY);
 }
@@ -729,23 +718,23 @@ int Application::findClosestColliderVertex(const Ray& ray, const World& world) {
     m_hoveredColliderIndex = -1;
 
     for (int ci = 0; ci < static_cast<int>(colliders.size()); ++ci) {
-        auto* mc = dynamic_cast<const MeshCollider*>(colliders[ci].get());
+        const auto* mc = dynamic_cast<const MeshCollider*>(colliders[ci].get());
         if (!mc)
             continue;
 
         const auto& worldVerts = mc->getWorldVertices();
-        Eigen::Vector3d rayOrigin = ray.getOrigin();
-        Eigen::Vector3d rayDir = ray.getDirection();
+        const Eigen::Vector3d rayOrigin = ray.getOrigin();
+        const Eigen::Vector3d rayDir = ray.getDirection();
 
         for (int vi = 0; vi < static_cast<int>(worldVerts.size()); ++vi) {
-            Eigen::Vector3d toVert = worldVerts[vi] - rayOrigin;
-            double t = toVert.dot(rayDir);
+            const Eigen::Vector3d toVert = worldVerts[vi] - rayOrigin;
+            const double t = toVert.dot(rayDir);
             if (t < 0)
                 continue;
-            double distSq = toVert.squaredNorm() - t * t;
+            double distSq = toVert.squaredNorm() - (t * t);
             if (distSq < 0)
                 distSq = 0;
-            double dist = std::sqrt(distSq);
+            const double dist = std::sqrt(distSq);
             if (dist < minDist) {
                 minDist = dist;
                 bestVertex = vi;
@@ -762,8 +751,8 @@ int Application::findClosestParticleToRay(
     if (particles.empty())
         return -1;
 
-    Eigen::Vector3d rayOrigin = ray.getOrigin();
-    Eigen::Vector3d rayDir = ray.getDirection();
+    const Eigen::Vector3d rayOrigin = ray.getOrigin();
+    const Eigen::Vector3d rayDir = ray.getDirection();
 
     int closestIndex = -1;
     double minDistance = std::numeric_limits<double>::max();
@@ -771,10 +760,10 @@ int Application::findClosestParticleToRay(
     const double clickTolerance = 0.1;
 
     for (int idx = 0; idx < (int)particles.size(); ++idx) {
-        Eigen::Vector3d particlePos = particles[idx].getPosition();
-        Eigen::Vector3d toParticle = particlePos - rayOrigin;
+        const Eigen::Vector3d particlePos = particles[idx].getPosition();
+        const Eigen::Vector3d toParticle = particlePos - rayOrigin;
 
-        double t = toParticle.dot(rayDir);
+        const double t = toParticle.dot(rayDir);
 
         if (t < 0)
             continue;
@@ -782,7 +771,7 @@ int Application::findClosestParticleToRay(
 
         if (distSq < 0)
             distSq = 0;
-        double currentDistance = std::sqrt(distSq);
+        const double currentDistance = std::sqrt(distSq);
 
         if (currentDistance < clickTolerance && currentDistance < minDistance) {
             minDistance = currentDistance;
@@ -793,5 +782,4 @@ int Application::findClosestParticleToRay(
     return closestIndex;
 }
 
-} // namespace Viewer
-} // namespace Tissu
+} // namespace Tissu::Viewer

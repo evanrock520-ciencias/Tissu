@@ -74,13 +74,13 @@ public:
      *
      * @param newPos The new world-space anchor position.
      */
-    inline void setPinPosition(const Eigen::Vector3d& newPos) {
-        m_pinPos = newPos;
+    void setPinPosition(const Eigen::Vector3d& newPos) { m_pinPos = newPos; }
+
+    [[nodiscard]] int getParticleId() const { return m_particleId; }
+
+    [[nodiscard]] std::vector<int> getParticleIds() const override {
+        return {m_particleId};
     }
-
-    inline int getParticleId() const { return m_particleId; }
-
-    std::vector<int> getParticleIds() const override { return {m_particleId}; }
 
 private:
     int m_particleId; ///< Index of the constrained particle in the solver

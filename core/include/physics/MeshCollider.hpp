@@ -23,14 +23,16 @@ public:
     void transform(const Eigen::Vector3d& position,
                    const Eigen::Quaterniond& rotation) override;
 
-    const std::string& getMeshPath() const { return m_meshPath; }
+    [[nodiscard]] const std::string& getMeshPath() const { return m_meshPath; }
 
     /** @brief World-space transformed vertices (updated by transform()). */
-    const std::vector<Eigen::Vector3d>& getWorldVertices() const {
+    [[nodiscard]] const std::vector<Eigen::Vector3d>& getWorldVertices() const {
         return m_worldVertices;
     }
     /** @brief Triangle index list matching getWorldVertices(). */
-    const std::vector<Triangle>& getTriangles() const { return m_triangles; }
+    [[nodiscard]] const std::vector<Triangle>& getTriangles() const {
+        return m_triangles;
+    }
 
 private:
     std::string m_meshPath;

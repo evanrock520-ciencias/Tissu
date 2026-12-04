@@ -10,13 +10,13 @@ TEST(DistanceConstraint, ConvergeToRestLenght) {
     particles.emplace_back(Eigen::Vector3d(0.0, 0.0, 0.0));
     particles.emplace_back(Eigen::Vector3d(2.0, 0.0, 0.0));
 
-    int iterations = 100;
+    constexpr int iterations = 100;
 
     DistanceConstraint constraint(0, 1, 1.0, 0.0);
     for (int idx = 0; idx < iterations; idx++)
         constraint.solve(particles, 0.016);
 
-    double distance =
+    const double distance =
         (particles[0].getPosition() - particles[1].getPosition()).norm();
 
     EXPECT_NEAR(1.0, distance, 1e-9);
@@ -36,7 +36,7 @@ TEST(DistanceConstraint, StaticParticlesDoesNotChangeThemPositions) {
     particles.emplace_back(p1);
     particles.emplace_back(p2);
 
-    int iterations = 100;
+    constexpr int iterations = 100;
 
     DistanceConstraint constraint(0, 1, 1.0, 0.0);
     for (int idx = 0; idx < iterations; idx++)
@@ -54,7 +54,7 @@ TEST(DistanceConstraint, StaticParticlesDoesNotChangeThemPositions) {
 TEST(DistanceConstraint,
      StaticParticleDoesNotChangeItsPositionButNonStaticDoIt) {
     Eigen::Vector3d initialP1(4.0, 4.0, 4.0);
-    Eigen::Vector3d initialP2(0.0, 0.0, 0.0);
+    const Eigen::Vector3d initialP2(0.0, 0.0, 0.0);
 
     Particle p1(initialP1);
     Particle p2(initialP2);
@@ -66,13 +66,13 @@ TEST(DistanceConstraint,
     particles.emplace_back(p1);
     particles.emplace_back(p2);
 
-    int iterations = 100;
+    constexpr int iterations = 100;
 
     DistanceConstraint constraint(0, 1, 1.0, 0.0);
     for (int idx = 0; idx < iterations; idx++)
         constraint.solve(particles, 0.016);
 
-    double distance =
+    const double distance =
         (particles[0].getPosition() - particles[1].getPosition()).norm();
     EXPECT_NEAR(distance, 1.0, 1e-4);
 
@@ -84,8 +84,8 @@ TEST(DistanceConstraint,
 TEST(
     DistanceConstraint,
     StaticParticleAndNonStaticParticleWithZeroComplianceConvergeToRestLenghtInOneIteration) {
-    Eigen::Vector3d initialP1(4.0, 4.0, 4.0);
-    Eigen::Vector3d initialP2(0.0, 0.0, 0.0);
+    const Eigen::Vector3d initialP1(4.0, 4.0, 4.0);
+    const Eigen::Vector3d initialP2(0.0, 0.0, 0.0);
 
     Particle p1(initialP1);
     Particle p2(initialP2);
@@ -100,7 +100,7 @@ TEST(
     DistanceConstraint constraint(0, 1, 1.0, 0.0);
     constraint.solve(particles, 0.016);
 
-    double distance =
+    const double distance =
         (particles[0].getPosition() - particles[1].getPosition()).norm();
 
     EXPECT_NEAR(1.0, distance, 1e-9);
@@ -114,7 +114,7 @@ TEST(DistanceConstraint, LowerComplianceConvergeFasterToRestLenght) {
     particles.emplace_back(Eigen::Vector3d(4.0, 4.0, 4.0));
     particles.emplace_back(Eigen::Vector3d(0.0, 0.0, 0.0));
 
-    int iterations = 5;
+    constexpr int iterations = 5;
 
     DistanceConstraint constraintBC(0, 1, 1.0, 0.8);
     for (int idx = 0; idx < iterations; idx++)
@@ -124,13 +124,13 @@ TEST(DistanceConstraint, LowerComplianceConvergeFasterToRestLenght) {
     for (int idx = 0; idx < iterations; idx++)
         constraintLC.solve(particles, 0.016);
 
-    double distanceBC =
+    const double distanceBC =
         (particles[0].getPosition() - particles[1].getPosition()).norm();
-    double distanceLC =
+    const double distanceLC =
         (particles[2].getPosition() - particles[3].getPosition()).norm();
 
-    double errBC = 1.0 - distanceBC;
-    double errLC = 1.0 - distanceLC;
+    const double errBC = 1.0 - distanceBC;
+    const double errLC = 1.0 - distanceLC;
 
     EXPECT_LT(errBC, errLC);
 }

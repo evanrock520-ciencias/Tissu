@@ -8,7 +8,7 @@
 
 namespace Tissu {
 
-ConstraintGraph::ConstraintGraph() {}
+ConstraintGraph::ConstraintGraph() = default;
 
 void ConstraintGraph::buildFrom(
     const std::vector<std::unique_ptr<Constraint>>& constraints,
@@ -20,7 +20,7 @@ void ConstraintGraph::buildFrom(
     std::unordered_map<int, std::vector<int>> particleToConstraints;
 
     for (int idx = 0; idx < m_nodeCount; idx++) {
-        for (int pid : constraints[idx]->getParticleIds()) {
+        for (const int pid : constraints[idx]->getParticleIds()) {
             particleToConstraints[pid].push_back(idx);
         }
     }
@@ -28,8 +28,8 @@ void ConstraintGraph::buildFrom(
     for (const auto& [pid, constraintList] : particleToConstraints) {
         for (int a = 0; a < (int)constraintList.size(); a++) {
             for (int b = a + 1; b < (int)constraintList.size(); b++) {
-                int idx = constraintList[a];
-                int jdx = constraintList[b];
+                const int idx = constraintList[a];
+                const int jdx = constraintList[b];
 
                 auto& ni = m_adjacency[idx];
                 if (std::find(ni.begin(), ni.end(), jdx) == ni.end()) {
@@ -70,7 +70,7 @@ std::vector<std::vector<int>> ConstraintGraph::colorBatches() {
                     continue;
 
                 bool wins = true;
-                for (int neighbor : neighbors(idx)) {
+                for (const int neighbor : neighbors(idx)) {
                     if (!done[neighbor] &&
                         m_weights[neighbor] > m_weights[idx]) {
                         wins = false;
@@ -84,7 +84,7 @@ std::vector<std::vector<int>> ConstraintGraph::colorBatches() {
 
 #pragma omp critical
             {
-                for (int idx : localBatch) {
+                for (const int idx : localBatch) {
                     if (!done[idx]) {
                         done[idx] = 1;
                         color[idx] = (int)batches.size();
