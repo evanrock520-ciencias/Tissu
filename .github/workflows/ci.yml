@@ -66,7 +66,7 @@ jobs:
           cache-key: ${{ matrix.preset }}
 
       - name: Install Python dependencies
-        run: uv pip install -r pyproject.toml --extra dev
+        run: uv sync --locked --no-install-project --no-default-groups --group test --group stubs
 
       - name: Build Project
         uses: threeal/cmake-action@v2.1.0

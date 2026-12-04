@@ -25,8 +25,8 @@ if os.name == "nt":
             os.add_dll_directory(str(dll_dir))
 
 try:
-    from . import _cloth_sdk_core  # noqa: F401
-    from ._cloth_sdk_core import *  # noqa: F403
+    from . import fil  # noqa: F401
+    from .fil import *  # noqa: F403
 
 except ImportError as e:
     print(f"[Tissu] Import error: {e}")

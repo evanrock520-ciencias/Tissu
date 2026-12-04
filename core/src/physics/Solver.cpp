@@ -19,7 +19,7 @@
 #include "physics/PinConstraint.hpp"
 #include "physics/StitchConstraint.hpp"
 #include "physics/VolumeConstraint.hpp"
-#include <tracy/Tracy.hpp>
+#include "utils/Profiler.hpp"
 
 namespace Tissu {
 Solver::Solver()
@@ -32,7 +32,7 @@ Solver::Solver()
       m_graphBuilt(false) {}
 
 void Solver::update(World& world, double deltaTime) {
-    ZoneScopedN("Solver Update");
+    TISSU_PROFILE_ZONE("Solver Update");
     if (m_particles.empty())
         return;
 
@@ -54,7 +54,7 @@ void Solver::update(World& world, double deltaTime) {
 }
 
 void Solver::step(World& world, double dt) {
-    ZoneScopedN("Solver Step");
+    TISSU_PROFILE_ZONE("Solver Step");
     applyForces(world, dt);
 
     predictPositions(dt);
@@ -75,7 +75,7 @@ void Solver::step(World& world, double dt) {
 }
 
 void Solver::predictPositions(double dt) {
-    ZoneScopedN("Predict Positions");
+    TISSU_PROFILE_ZONE("Predict Positions");
     const int size = static_cast<int>(m_particles.size());
 #pragma omp parallel for
     for (int i = 0; i < size; ++i) {
@@ -233,7 +233,7 @@ void Solver::addMassToParticle(int id, double mass) {
 }
 
 void Solver::solveConstraints(double dt) {
-    ZoneScopedN("Solve Constraints");
+    TISSU_PROFILE_ZONE("Solve Constraints");
     if (m_batches.empty()) {
         for (const auto& constraint : m_constraints)
             constraint->solve(m_particles, dt);
@@ -271,7 +271,7 @@ void Solver::buildCollisionColorBatches() {
 }
 
 void Solver::solveSelfCollisions(double dt, double thickness) {
-    ZoneScopedN("Solve Self Collisions");
+    TISSU_PROFILE_ZONE("Solve Self Collisions");
 
     buildCollisionColorBatches();
 

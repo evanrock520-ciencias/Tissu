@@ -1,5 +1,8 @@
 import pytest
+import tissu.fil as sdk
 from tissu import Material, Simulation
+
+HAS_ALEMBIC = hasattr(sdk, "AlembicExporter")
 
 
 def test_initial_parameters():
@@ -45,6 +48,7 @@ def test_reset():
     assert len(sim._aero_forces) == 0
 
 
+@pytest.mark.skipif(not HAS_ALEMBIC, reason="Alembic disabled at build time")
 def test_bake_without_fabrics():
     sim = Simulation()
 
@@ -196,6 +200,7 @@ def test_recording():
     assert len(sim._pe_history) == 20
 
 
+@pytest.mark.skipif(not HAS_ALEMBIC, reason="Alembic disabled at build time")
 def test_bake_alembic(tmp_path):
     sim = Simulation()
     sim.create_grid(name="cloth1", rows=5, cols=5, spacing=0.1, material="silk")
@@ -207,3 +212,13 @@ def test_bake_alembic(tmp_path):
 
     assert success
     assert abc_file.exists()
+
+
+@pytest.mark.skipif(HAS_ALEMBIC, reason="Alembic is available in this build")
+def test_bake_alembic_unavailable(tmp_path):
+    sim = Simulation()
+    sim.create_grid(name="cloth", rows=3, cols=3, spacing=0.1)
+    abc_file = tmp_path / "disabled.abc"
+
+    assert sim.bake_alembic(path=str(abc_file)) is False
+    assert not abc_file.exists()
