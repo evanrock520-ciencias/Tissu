@@ -8,13 +8,12 @@ namespace Tissu::Viewer {
 
 class Shader {
 public:
-    Shader(const std::string& vertPath = "",
-           const std::string& fragmentPath = "");
+    explicit Shader(std::string vertPath = "", std::string fragmentPath = "");
 
     bool init();
 
     void bind() const;
-    void unbind() const;
+    static void unbind();
     void reload();
 
     void setFloat(const std::string& name, float value) const;
@@ -27,7 +26,7 @@ public:
 private:
     unsigned int compile(const std::string& vertPath,
                          const std::string& fragPath);
-    [[nodiscard]] std::string loadFile(const std::string& path) const;
+    [[nodiscard]] static std::string loadFile(const std::string& path);
     [[nodiscard]] int getUniformLocation(const std::string& name) const;
 
     unsigned int m_program = 0;

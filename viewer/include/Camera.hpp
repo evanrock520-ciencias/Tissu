@@ -29,8 +29,9 @@ namespace Tissu::Viewer {
 
 class Camera {
 public:
-    Camera(Eigen::Vector3f position = Eigen::Vector3f(0.0F, 5.0F, 15.0F),
-           Eigen::Vector3f target = Eigen::Vector3f(0.0F, 5.0F, 0.0F));
+    explicit Camera(Eigen::Vector3f position = Eigen::Vector3f(0.0F, 5.0F,
+                                                               15.0F),
+                    Eigen::Vector3f target = Eigen::Vector3f(0.0F, 5.0F, 0.0F));
 
     [[nodiscard]] Eigen::Matrix4f getViewMatrix() const;
     [[nodiscard]] Eigen::Matrix4f getProjectionMatrix() const;

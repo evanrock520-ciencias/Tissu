@@ -16,12 +16,14 @@
 
 #pragma once
 #include <Eigen/Dense>
+#include <array>
 #include <string>
 #include <vector>
 
 #include "Shader.hpp"
 
 namespace Tissu {
+class PlaneCollider;
 class Solver;
 class World;
 namespace Viewer {
@@ -32,7 +34,7 @@ struct RenderMesh {
     unsigned int ebo = 0;
     std::vector<unsigned int> indices;
     std::string name;
-    float color[4] = {0.99F, 0.96F, 0.72F, 1.0F};
+    std::array<float, 4> color = {0.99F, 0.96F, 0.72F, 1.0F};
 };
 
 class Renderer {
@@ -92,17 +94,16 @@ private:
     unsigned int m_debugEbo = 0;
 
     // Geometry builders for analytic colliders
-    void buildSphereLines(const Eigen::Vector3d& center, double radius,
-                          std::vector<float>& verts,
-                          std::vector<unsigned int>& indices);
-    void buildCapsuleLines(const Eigen::Vector3d& start,
-                           const Eigen::Vector3d& end, double radius,
-                           std::vector<float>& verts,
-                           std::vector<unsigned int>& indices);
-    void buildPlaneLines(const Eigen::Vector3d& origin,
-                         const Eigen::Vector3d& normal,
-                         std::vector<float>& verts,
-                         std::vector<unsigned int>& indices);
+    static void buildSphereLines(const Eigen::Vector3d& center, double radius,
+                                 std::vector<float>& verts,
+                                 std::vector<unsigned int>& indices);
+    static void buildCapsuleLines(const Eigen::Vector3d& start,
+                                  const Eigen::Vector3d& end, double radius,
+                                  std::vector<float>& verts,
+                                  std::vector<unsigned int>& indices);
+    static void buildPlaneLines(const PlaneCollider& plane,
+                                std::vector<float>& verts,
+                                std::vector<unsigned int>& indices);
 
     std::vector<RenderMesh> m_clothMeshes;
 };

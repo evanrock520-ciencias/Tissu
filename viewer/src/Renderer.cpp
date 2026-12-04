@@ -3,20 +3,34 @@
 
 #include "Renderer.hpp"
 
+#include <Eigen/Geometry> // IWYU pragma: keep
 #include <cmath>
+#include <cstddef>
 #include <glad/gl.h>
+#include <vector>
 
 #include "Camera.hpp"
 #include "Shader.hpp"
 #include "engine/World.hpp"
 #include "physics/CapsuleCollider.hpp"
-#include "physics/Collider.hpp"
 #include "physics/MeshCollider.hpp"
 #include "physics/PlaneCollider.hpp"
 #include "physics/Solver.hpp"
 #include "physics/SphereCollider.hpp"
 
 namespace Tissu::Viewer {
+
+namespace {
+
+constexpr double PI = 3.14159265358979323846;
+
+const void* bufferOffset(std::size_t byteOffset) {
+    // OpenGL 3.3 takes byte offsets in pointer parameters for bound buffers.
+    // NOLINTNEXTLINE(performance-no-int-to-ptr)
+    return reinterpret_cast<const void*>(byteOffset);
+}
+
+} // namespace
 
 Renderer::Renderer() : m_shader("", ""), m_colliderShader("", "") {}
 Renderer::~Renderer() {
@@ -42,11 +56,11 @@ bool Renderer::init() {
 
     constexpr GLsizei stride = 6 * sizeof(float);
 
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, (void*)nullptr);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, nullptr);
     glEnableVertexAttribArray(0);
 
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride,
-                          (void*)(3 * sizeof(float)));
+                          bufferOffset(3 * sizeof(float)));
     glEnableVertexAttribArray(1);
 
     glBindVertexArray(0);
@@ -68,8 +82,7 @@ bool Renderer::init() {
     glBindBuffer(GL_ARRAY_BUFFER, m_debugVbo);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_debugEbo);
 
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float),
-                          (void*)nullptr);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), nullptr);
     glEnableVertexAttribArray(0);
 
     glBindVertexArray(0);
@@ -130,7 +143,8 @@ void Renderer::render(const Tissu::Solver& solver, const Camera& camera) {
     }
 
     glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
-    glBufferData(GL_ARRAY_BUFFER, m_vertexBuffer.size() * sizeof(float),
+    glBufferData(GL_ARRAY_BUFFER,
+                 static_cast<GLsizeiptr>(m_vertexBuffer.size() * sizeof(float)),
                  m_vertexBuffer.data(), GL_DYNAMIC_DRAW);
 
     m_shader.bind();
@@ -165,17 +179,17 @@ void Renderer::render(const Tissu::Solver& solver, const Camera& camera) {
 
 void Renderer::cleanup() {
     clearClothMeshes();
-    if (m_vao)
+    if (m_vao != 0U)
         glDeleteVertexArrays(1, &m_vao);
-    if (m_vbo)
+    if (m_vbo != 0U)
         glDeleteBuffers(1, &m_vbo);
-    if (m_ebo)
+    if (m_ebo != 0U)
         glDeleteBuffers(1, &m_ebo);
-    if (m_debugVao)
+    if (m_debugVao != 0U)
         glDeleteVertexArrays(1, &m_debugVao);
-    if (m_debugVbo)
+    if (m_debugVbo != 0U)
         glDeleteBuffers(1, &m_debugVbo);
-    if (m_debugEbo)
+    if (m_debugEbo != 0U)
         glDeleteBuffers(1, &m_debugEbo);
 }
 
@@ -186,9 +200,10 @@ void Renderer::updateTopology() {
     m_clothMeshes[0].indices = m_indices;
     glBindVertexArray(m_clothMeshes[0].vao);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_clothMeshes[0].ebo);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER,
-                 m_indices.size() * sizeof(unsigned int), m_indices.data(),
-                 GL_STATIC_DRAW);
+    glBufferData(
+        GL_ELEMENT_ARRAY_BUFFER,
+        static_cast<GLsizeiptr>(m_indices.size() * sizeof(unsigned int)),
+        m_indices.data(), GL_STATIC_DRAW);
     glBindVertexArray(0);
 }
 
@@ -209,9 +224,9 @@ void Renderer::updateColor(size_t index, const float* color) {
 
 void Renderer::clearClothMeshes() {
     for (const auto& mesh : m_clothMeshes) {
-        if (mesh.vao)
+        if (mesh.vao != 0U)
             glDeleteVertexArrays(1, &mesh.vao);
-        if (mesh.ebo)
+        if (mesh.ebo != 0U)
             glDeleteBuffers(1, &mesh.ebo);
     }
     m_clothMeshes.clear();
@@ -230,27 +245,22 @@ void Renderer::addClothMesh(const std::string& name,
     glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mesh.ebo);
 
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(unsigned int),
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER,
+                 static_cast<GLsizeiptr>(indices.size() * sizeof(unsigned int)),
                  indices.data(), GL_STATIC_DRAW);
 
     constexpr GLsizei stride = 6 * sizeof(float);
 
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, (void*)nullptr);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, nullptr);
     glEnableVertexAttribArray(0);
 
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride,
-                          (void*)(3 * sizeof(float)));
+                          bufferOffset(3 * sizeof(float)));
     glEnableVertexAttribArray(1);
 
     glBindVertexArray(0);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
-
-    // Set a default color
-    mesh.color[0] = 0.99F;
-    mesh.color[1] = 0.96F;
-    mesh.color[2] = 0.72F;
-    mesh.color[3] = 1.0F;
 
     m_clothMeshes.push_back(mesh);
 }
@@ -295,12 +305,12 @@ void Renderer::buildSphereLines(const Eigen::Vector3d& center, double radius,
                                 std::vector<unsigned int>& indices) {
     const int stacks = SPHERE_STACKS;
     const int slices = SPHERE_SLICES;
-    const unsigned int base = static_cast<unsigned int>(verts.size() / 3);
+    const auto base = static_cast<unsigned int>(verts.size() / 3);
 
     for (int i = 0; i <= stacks; ++i) {
-        const double phi = M_PI * i / stacks;
+        const double phi = PI * i / stacks;
         for (int j = 0; j <= slices; ++j) {
-            const double theta = 2.0 * M_PI * j / slices;
+            const double theta = 2.0 * PI * j / slices;
             double x = (radius * std::sin(phi) * std::cos(theta)) + center.x();
             double y = (radius * std::cos(phi)) + center.y();
             double z = (radius * std::sin(phi) * std::sin(theta)) + center.z();
@@ -355,12 +365,12 @@ void Renderer::buildCapsuleLines(const Eigen::Vector3d& start,
         verts.push_back(static_cast<float>(p.z()));
     };
 
-    const unsigned int base = static_cast<unsigned int>(verts.size() / 3);
+    const auto base = static_cast<unsigned int>(verts.size() / 3);
 
     for (int i = 0; i <= hemiStacks; ++i) {
-        const double phi = M_PI * 0.5 * i / hemiStacks;
+        const double phi = PI * 0.5 * i / hemiStacks;
         for (int j = 0; j <= slices; ++j) {
-            const double theta = 2.0 * M_PI * j / slices;
+            const double theta = 2.0 * PI * j / slices;
             const double rh = radius * std::cos(phi);
             const double yOff = -radius * std::sin(phi);
             const Eigen::Vector3d p =
@@ -372,9 +382,9 @@ void Renderer::buildCapsuleLines(const Eigen::Vector3d& start,
     const unsigned int bottomHemiCount = (hemiStacks + 1) * (slices + 1);
 
     for (int i = 0; i <= hemiStacks; ++i) {
-        const double phi = M_PI * 0.5 * i / hemiStacks;
+        const double phi = PI * 0.5 * i / hemiStacks;
         for (int j = 0; j <= slices; ++j) {
-            const double theta = 2.0 * M_PI * j / slices;
+            const double theta = 2.0 * PI * j / slices;
             const double rh = radius * std::cos(phi);
             const double yOff = radius * std::sin(phi);
             const Eigen::Vector3d p =
@@ -428,14 +438,14 @@ void Renderer::buildCapsuleLines(const Eigen::Vector3d& start,
     }
 }
 
-void Renderer::buildPlaneLines(const Eigen::Vector3d& origin,
-                               const Eigen::Vector3d& normal,
+void Renderer::buildPlaneLines(const PlaneCollider& plane,
                                std::vector<float>& verts,
                                std::vector<unsigned int>& indices) {
     const int halfExt = PLANE_HALF_EXT;
     const int divs = PLANE_DIVS;
 
-    const Eigen::Vector3d n = normal.normalized();
+    const auto& origin = plane.getOrigin();
+    const Eigen::Vector3d n = plane.getNormal().normalized();
     Eigen::Vector3d u(1, 0, 0);
     if (std::abs(n.dot(u)) > 0.99)
         u = Eigen::Vector3d(0, 1, 0);
@@ -453,7 +463,7 @@ void Renderer::buildPlaneLines(const Eigen::Vector3d& origin,
 
     for (int i = 0; i <= divs; ++i) {
         const double t = -halfExt + (i * step);
-        const unsigned int cur = static_cast<unsigned int>(verts.size() / 3);
+        const auto cur = static_cast<unsigned int>(verts.size() / 3);
         addPoint(-halfExt, t);
         addPoint(+halfExt, t);
         indices.push_back(cur);
@@ -462,7 +472,7 @@ void Renderer::buildPlaneLines(const Eigen::Vector3d& origin,
 
     for (int i = 0; i <= divs; ++i) {
         const double s = -halfExt + (i * step);
-        const unsigned int cur = static_cast<unsigned int>(verts.size() / 3);
+        const auto cur = static_cast<unsigned int>(verts.size() / 3);
         addPoint(s, -halfExt);
         addPoint(s, +halfExt);
         indices.push_back(cur);
@@ -471,7 +481,7 @@ void Renderer::buildPlaneLines(const Eigen::Vector3d& origin,
 
     {
         const double arrowLen = halfExt * 0.2;
-        const unsigned int cur = static_cast<unsigned int>(verts.size() / 3);
+        const auto cur = static_cast<unsigned int>(verts.size() / 3);
         Eigen::Vector3d tip = origin + arrowLen * n;
         verts.push_back(static_cast<float>(origin.x()));
         verts.push_back(static_cast<float>(origin.y()));
@@ -504,8 +514,7 @@ void Renderer::renderColliders(const Tissu::World& world,
     std::vector<DrawCall> drawCalls;
 
     for (const auto& cPtr : colliders) {
-        const unsigned int idxOffset =
-            static_cast<unsigned int>(allIndices.size());
+        const auto idxOffset = static_cast<unsigned int>(allIndices.size());
 
         if (const auto* s = dynamic_cast<const SphereCollider*>(cPtr.get())) {
             buildSphereLines(s->getCenter(), s->getRadius(), allVerts,
@@ -528,8 +537,7 @@ void Renderer::renderColliders(const Tissu::World& world,
 
         } else if (const auto* pl =
                        dynamic_cast<const PlaneCollider*>(cPtr.get())) {
-            buildPlaneLines(pl->getOrigin(), pl->getNormal(), allVerts,
-                            allIndices);
+            buildPlaneLines(*pl, allVerts, allIndices);
             drawCalls.push_back({
                 idxOffset,
                 static_cast<unsigned int>(allIndices.size() - idxOffset),
@@ -544,8 +552,7 @@ void Renderer::renderColliders(const Tissu::World& world,
             if (wverts.empty() || tris.empty())
                 continue;
 
-            const unsigned int base =
-                static_cast<unsigned int>(allVerts.size() / 3);
+            const auto base = static_cast<unsigned int>(allVerts.size() / 3);
 
             for (const auto& wv : wverts) {
                 allVerts.push_back(static_cast<float>(wv.x()));
@@ -578,13 +585,15 @@ void Renderer::renderColliders(const Tissu::World& world,
     glBindVertexArray(m_debugVao);
 
     glBindBuffer(GL_ARRAY_BUFFER, m_debugVbo);
-    glBufferData(GL_ARRAY_BUFFER, allVerts.size() * sizeof(float),
+    glBufferData(GL_ARRAY_BUFFER,
+                 static_cast<GLsizeiptr>(allVerts.size() * sizeof(float)),
                  allVerts.data(), GL_DYNAMIC_DRAW);
 
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_debugEbo);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER,
-                 allIndices.size() * sizeof(unsigned int), allIndices.data(),
-                 GL_DYNAMIC_DRAW);
+    glBufferData(
+        GL_ELEMENT_ARRAY_BUFFER,
+        static_cast<GLsizeiptr>(allIndices.size() * sizeof(unsigned int)),
+        allIndices.data(), GL_DYNAMIC_DRAW);
 
     m_colliderShader.bind();
     m_colliderShader.setMat4("uView", camera.getViewMatrix());
@@ -596,8 +605,7 @@ void Renderer::renderColliders(const Tissu::World& world,
         m_colliderShader.setVec3("uColor", dc.color);
         glDrawElements(GL_LINES, static_cast<GLsizei>(dc.indexCount),
                        GL_UNSIGNED_INT,
-                       reinterpret_cast<const void*>(dc.indexOffset *
-                                                     sizeof(unsigned int)));
+                       bufferOffset(dc.indexOffset * sizeof(unsigned int)));
     }
 
     glBindVertexArray(0);

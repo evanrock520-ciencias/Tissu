@@ -4,6 +4,10 @@
 #include "Application.hpp"
 
 // clang-format off
+#include <cmath>
+#include <cstddef>
+#include <cstdio>
+#include <exception>
 #include <glad/gl.h>
 #include <GLFW/glfw3.h>
 // clang-format on
@@ -11,7 +15,10 @@
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
 
-#include <Eigen/Dense>
+#include <Eigen/Dense> // IWYU pragma: keep
+#include <algorithm>
+#include <array>
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
@@ -33,6 +40,17 @@
 
 namespace Tissu::Viewer {
 
+namespace {
+
+constexpr ImU32 packColor(const std::array<ImU32, 4>& rgba) {
+    return (rgba[0] << static_cast<unsigned int>(IM_COL32_R_SHIFT)) |
+           (rgba[1] << static_cast<unsigned int>(IM_COL32_G_SHIFT)) |
+           (rgba[2] << static_cast<unsigned int>(IM_COL32_B_SHIFT)) |
+           (rgba[3] << static_cast<unsigned int>(IM_COL32_A_SHIFT));
+}
+
+} // namespace
+
 Application::Application()
     : m_solver(nullptr), m_renderer(nullptr), m_camera(nullptr) {
     m_world = std::make_shared<World>();
@@ -47,9 +65,11 @@ Application::Application()
 
 Application::~Application() = default;
 
+// Keep the viewer initialization signature used by Python.
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 bool Application::init(int width, int height, const std::string& title,
                        const std::string& shaderPath) {
-    if (!glfwInit()) {
+    if (glfwInit() == 0) {
         Logger::error("Failed to initialize GLFW");
         return false;
     }
@@ -61,7 +81,7 @@ bool Application::init(int width, int height, const std::string& title,
     glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
 
     m_window = glfwCreateWindow(width, height, title.c_str(), nullptr, nullptr);
-    if (!m_window) {
+    if (m_window == nullptr) {
         Logger::error("Failed to create GLFW window");
         glfwTerminate();
         return false;
@@ -71,7 +91,7 @@ bool Application::init(int width, int height, const std::string& title,
     glfwSetWindowUserPointer(m_window, this);
     glfwSwapInterval(1);
 
-    if (!gladLoadGL(glfwGetProcAddress)) {
+    if (gladLoadGL(glfwGetProcAddress) == 0) {
         Logger::error("Failed to initialize GLAD");
         return false;
     }
@@ -103,8 +123,8 @@ bool Application::init(int width, int height, const std::string& title,
             app->m_firstMouse = false;
         }
 
-        const float xoffset = static_cast<float>(xpos - app->m_lastX);
-        const float yoffset = static_cast<float>(app->m_lastY - ypos);
+        const auto xoffset = static_cast<float>(xpos - app->m_lastX);
+        const auto yoffset = static_cast<float>(app->m_lastY - ypos);
 
         app->m_lastX = xpos;
         app->m_lastY = ypos;
@@ -114,10 +134,7 @@ bool Application::init(int width, int height, const std::string& title,
         }
     });
 
-    glfwSetMouseButtonCallback(
-        m_window, [](GLFWwindow* window, int button, int action, int mods) {
-            ImGui_ImplGlfw_MouseButtonCallback(window, button, action, mods);
-        });
+    glfwSetMouseButtonCallback(m_window, ImGui_ImplGlfw_MouseButtonCallback);
 
     glfwSetScrollCallback(m_window, [](GLFWwindow* window, double xoffset,
                                        double yoffset) {
@@ -130,6 +147,8 @@ bool Application::init(int width, int height, const std::string& title,
         app->m_camera->handleZoom(static_cast<float>(yoffset));
     });
 
+    // GLFW specifies the order of these callback parameters.
+    // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     glfwSetKeyCallback(m_window, [](GLFWwindow* window, int key, int scancode,
                                     int action, int mods) {
         ImGui_ImplGlfw_KeyCallback(window, key, scancode, action, mods);
@@ -138,10 +157,10 @@ bool Application::init(int width, int height, const std::string& title,
             glfwSetWindowShouldClose(window, true);
     });
 
-    glfwSetCharCallback(m_window, [](GLFWwindow* window, unsigned int c) {
-        ImGui_ImplGlfw_CharCallback(window, c);
-    });
+    glfwSetCharCallback(m_window, ImGui_ImplGlfw_CharCallback);
 
+    // GLFW specifies the order of the framebuffer dimensions.
+    // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     glfwSetFramebufferSizeCallback(m_window, [](GLFWwindow* window, int width,
                                                 int height) {
         glViewport(0, 0, width, height);
@@ -192,12 +211,11 @@ bool Application::init(int width, int height, const std::string& title,
 void Application::run() {
     m_lastFrame = glfwGetTime();
 
-    while (!glfwWindowShouldClose(m_window)) {
+    while (glfwWindowShouldClose(m_window) == 0) {
         const double currentFrame = glfwGetTime();
         m_deltaTime = currentFrame - m_lastFrame;
         m_lastFrame = currentFrame;
-        if (m_deltaTime > 0.05)
-            m_deltaTime = 0.05;
+        m_deltaTime = std::min(m_deltaTime, 0.05);
 
         glfwPollEvents();
 
@@ -221,7 +239,7 @@ void Application::run() {
 
 void Application::processInput() {
     if (glfwGetKey(m_window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
-        glfwSetWindowShouldClose(m_window, true);
+        glfwSetWindowShouldClose(m_window, 1);
 
     static bool spaceWasPressed = false;
     const bool spaceIsPressed =
@@ -285,8 +303,8 @@ void Application::processInput() {
             const Particle& grabbed =
                 m_solver->getParticles()[m_grabbedParticleIndex];
             const Eigen::Vector3d particlePos = grabbed.getPosition();
-            const Eigen::Vector3d rayOrigin = ray.getOrigin();
-            const Eigen::Vector3d rayDir = ray.getDirection();
+            const Eigen::Vector3d& rayOrigin = ray.getOrigin();
+            const Eigen::Vector3d& rayDir = ray.getDirection();
 
             m_grabDistance = (particlePos - rayOrigin).dot(rayDir);
         }
@@ -340,7 +358,8 @@ void Application::update() {
 
 void Application::render() {
     glClearColor(0.12F, 0.12F, 0.12F, 1.0F);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glClear(static_cast<GLbitfield>(GL_COLOR_BUFFER_BIT) |
+            static_cast<GLbitfield>(GL_DEPTH_BUFFER_BIT));
 
     m_renderer->render(*m_solver, *m_camera);
     m_renderer->renderColliders(*m_world, *m_camera);
@@ -351,31 +370,31 @@ void Application::render() {
     int bufferWidth;
     int bufferHeight;
     glfwGetFramebufferSize(m_window, &bufferWidth, &bufferHeight);
+    const Eigen::Vector2i bufferSize(bufferWidth, bufferHeight);
     ImDrawList* drawList = ImGui::GetForegroundDrawList();
 
     // Draw hovered particle info
     if (m_hoveredParticleIndex != -1) {
         const auto& p = m_solver->getParticles()[m_hoveredParticleIndex];
-        const ImVec2 screenPos =
-            worldToScreen(p.getPosition(), bufferWidth, bufferHeight);
+        const ImVec2 screenPos = worldToScreen(p.getPosition(), bufferSize);
 
         if (screenPos.x >= 0) {
             drawList->AddCircleFilled(screenPos, 6.0F,
-                                      IM_COL32(255, 60, 60, 255));
-            drawList->AddCircle(screenPos, 8.0F, IM_COL32(255, 255, 255, 200),
-                                0, 2.0F);
+                                      packColor({255, 60, 60, 255}));
+            drawList->AddCircle(screenPos, 8.0F,
+                                packColor({255, 255, 255, 200}), 0, 2.0F);
 
-            char label[128];
-            snprintf(label, sizeof(label), "Particle %d",
-                     m_hoveredParticleIndex);
+            std::array<char, 128> label{};
+            std::snprintf(label.data(), label.size(), "Particle %d",
+                          m_hoveredParticleIndex);
             drawList->AddText(ImVec2(screenPos.x + 14, screenPos.y - 10),
-                              IM_COL32(255, 255, 80, 255), label);
+                              packColor({255, 255, 80, 255}), label.data());
 
-            snprintf(label, sizeof(label), "(%.3f, %.3f, %.3f)",
-                     p.getPosition().x(), p.getPosition().y(),
-                     p.getPosition().z());
+            std::snprintf(label.data(), label.size(), "(%.3f, %.3f, %.3f)",
+                          p.getPosition().x(), p.getPosition().y(),
+                          p.getPosition().z());
             drawList->AddText(ImVec2(screenPos.x + 14, screenPos.y + 6),
-                              IM_COL32(200, 200, 200, 220), label);
+                              packColor({200, 200, 200, 220}), label.data());
         }
     }
 
@@ -385,34 +404,35 @@ void Application::render() {
         if (m_hoveredColliderIndex < static_cast<int>(colliders.size())) {
             const auto* mc = dynamic_cast<const MeshCollider*>(
                 colliders[m_hoveredColliderIndex].get());
-            if (mc) {
+            if (mc != nullptr) {
                 const auto& wv = mc->getWorldVertices();
                 if (m_hoveredColliderVertexIndex <
                     static_cast<int>(wv.size())) {
                     const Eigen::Vector3d& vtxPos =
                         wv[m_hoveredColliderVertexIndex];
-                    const ImVec2 screenPos =
-                        worldToScreen(vtxPos, bufferWidth, bufferHeight);
+                    const ImVec2 screenPos = worldToScreen(vtxPos, bufferSize);
 
                     if (screenPos.x >= 0) {
-                        drawList->AddCircleFilled(screenPos, 6.0F,
-                                                  IM_COL32(60, 220, 60, 255));
+                        drawList->AddCircleFilled(
+                            screenPos, 6.0F, packColor({60, 220, 60, 255}));
                         drawList->AddCircle(screenPos, 8.0F,
-                                            IM_COL32(255, 255, 255, 200), 0,
+                                            packColor({255, 255, 255, 200}), 0,
                                             2.0F);
 
-                        char label[128];
-                        snprintf(label, sizeof(label), "Collider Vertex %d",
-                                 m_hoveredColliderVertexIndex);
+                        std::array<char, 128> label{};
+                        std::snprintf(label.data(), label.size(),
+                                      "Collider Vertex %d",
+                                      m_hoveredColliderVertexIndex);
                         drawList->AddText(
                             ImVec2(screenPos.x + 14, screenPos.y - 10),
-                            IM_COL32(80, 255, 120, 255), label);
+                            packColor({80, 255, 120, 255}), label.data());
 
-                        snprintf(label, sizeof(label), "(%.3f, %.3f, %.3f)",
-                                 vtxPos.x(), vtxPos.y(), vtxPos.z());
+                        std::snprintf(label.data(), label.size(),
+                                      "(%.3f, %.3f, %.3f)", vtxPos.x(),
+                                      vtxPos.y(), vtxPos.z());
                         drawList->AddText(
                             ImVec2(screenPos.x + 14, screenPos.y + 6),
-                            IM_COL32(200, 200, 200, 220), label);
+                            packColor({200, 200, 200, 220}), label.data());
                     }
                 }
             }
@@ -421,7 +441,7 @@ void Application::render() {
 }
 
 void Application::shutdown() {
-    if (m_window) {
+    if (m_window != nullptr) {
         glfwDestroyWindow(m_window);
     }
     ImGui_ImplOpenGL3_Shutdown();
@@ -437,117 +457,14 @@ void Application::drawUI() {
 
     if (ImGui::CollapsingHeader("Configuration IO",
                                 ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::InputText("Material Path", m_configMaterialPath,
-                         sizeof(m_configMaterialPath));
-
-        if (ImGui::Button("Load material")) {
-            try {
-                ConfigLoader::loadMaterial(m_configMaterialPath,
-                                           *(m_cloth->getMaterial()));
-                Logger::info("Material loaded from: " +
-                             std::string(m_configMaterialPath));
-            } catch (const std::exception& e) {
-                Logger::error("Failed to load config: " +
-                              std::string(e.what()));
-            }
-        }
-
-        ImGui::SameLine();
-
-        if (ImGui::Button("Save Material Settings")) {
-            try {
-                ConfigLoader::saveMaterial("exported_material.json",
-                                           *(m_cloth->getMaterial()),
-                                           "exported");
-                Logger::info("Material saved to exported_material.json");
-            } catch (const std::exception& e) {
-                Logger::error("Failed to save config: " +
-                              std::string(e.what()));
-            }
-        }
-
-        ImGui::InputText("Physics Path", m_configPhysicsPath,
-                         sizeof(m_configPhysicsPath));
-
-        if (ImGui::Button("Load physics")) {
-            try {
-                ConfigLoader::loadPhysics(m_configPhysicsPath, *m_solver,
-                                          *m_world);
-                Logger::info("Physics loaded from: " +
-                             std::string(m_configMaterialPath));
-            } catch (const std::exception& e) {
-                Logger::error("Failed to load config: " +
-                              std::string(e.what()));
-            }
-        }
-
-        ImGui::SameLine();
-
-        if (ImGui::Button("Save Physics Settings")) {
-            try {
-                ConfigLoader::savePhysics("exported_physics.json", *m_solver,
-                                          *m_world, "exported");
-                Logger::info("Physics saved to exported_physics.json");
-            } catch (const std::exception& e) {
-                Logger::error("Failed to save config: " +
-                              std::string(e.what()));
-            }
-        }
-
-        if (ImGui::Button("Save Scene")) {
-            try {
-                SceneExporter::saveScene("exported_scene.json", "exported",
-                                         *m_solver, *m_world);
-                Logger::info("Scene saved to exported_scene.json");
-            } catch (const std::exception& e) {
-                Logger::error("Failed to save config: " +
-                              std::string(e.what()));
-            }
-        }
+        drawConfigurationUI();
     }
 
     ImGui::Separator();
 
     if (ImGui::CollapsingHeader("Shader & Materials",
                                 ImGuiTreeNodeFlags_DefaultOpen)) {
-        auto& meshes = m_renderer->getClothMeshes();
-        for (size_t i = 0; i < meshes.size(); ++i) {
-            float col[4] = {
-                meshes[i].color[0],
-                meshes[i].color[1],
-                meshes[i].color[2],
-                meshes[i].color[3],
-            };
-            const std::string label = "Color: " + meshes[i].name;
-            if (ImGui::ColorEdit4(label.c_str(), col)) {
-                m_renderer->updateColor(i, col);
-            }
-        }
-        ImGui::Spacing();
-
-        static float ambient = 0.4F;
-        if (ImGui::SliderFloat("Ambient", &ambient, 0.0, 1.0))
-            m_renderer->updateAmbient(ambient);
-
-        static float diffuse = 0.8F;
-        if (ImGui::SliderFloat("Difusse", &diffuse, 0.0, 1.0))
-            m_renderer->updateDifusse(diffuse);
-
-        static float sheenAmount = 0.2F;
-        if (ImGui::SliderFloat("Sheen Amount", &sheenAmount, 0.0, 1.0))
-            m_renderer->updateSheenAmount(sheenAmount);
-
-        static float sheenWidth = 0.4F;
-        if (ImGui::SliderFloat("Sheen Width", &sheenWidth, 0.0, 1.0))
-            m_renderer->updateSheenWidth(sheenWidth);
-
-        static float anisotropy = 0.8F;
-        if (ImGui::SliderFloat("Anisotrophy", &anisotropy, 0.0, 1.0))
-            m_renderer->updateAnisotropy(anisotropy);
-
-        static float anisotropyWidth = 0.2F;
-        if (ImGui::SliderFloat("Anisotrophy Width", &anisotropyWidth, 0.0, 1.0))
-            m_renderer->updateAnisotropyWidth(anisotropyWidth);
+        drawMaterialUI();
     }
 
     ImGui::Separator();
@@ -572,37 +489,14 @@ void Application::drawUI() {
 
     if (ImGui::CollapsingHeader("Statistics", ImGuiTreeNodeFlags_DefaultOpen)) {
         ImGui::Text("Application FPS: %.1f", ImGui::GetIO().Framerate);
-        ImGui::Text("Particles: %d", (int)m_solver->getParticles().size());
+        ImGui::Text("Particles: %zu", m_solver->getParticles().size());
     }
 
     ImGui::Separator();
 
     if (ImGui::CollapsingHeader("Selection Info",
                                 ImGuiTreeNodeFlags_DefaultOpen)) {
-        if (m_hoveredParticleIndex != -1) {
-            const auto& p = m_solver->getParticles()[m_hoveredParticleIndex];
-            ImGui::Text("Particle ID: %d", m_hoveredParticleIndex);
-            ImGui::Text("Position: (%.4f, %.4f, %.4f)", p.getPosition().x(),
-                        p.getPosition().y(), p.getPosition().z());
-            ImGui::Text("Inv Mass: %.6f", p.getInverseMass());
-        } else if (m_hoveredColliderVertexIndex != -1) {
-            ImGui::Text("Collider #%d  Vertex: %d", m_hoveredColliderIndex,
-                        m_hoveredColliderVertexIndex);
-            const auto& colliders = m_world->getColliders();
-            if (m_hoveredColliderIndex < static_cast<int>(colliders.size())) {
-                const auto* mc = dynamic_cast<const MeshCollider*>(
-                    colliders[m_hoveredColliderIndex].get());
-                if (mc && m_hoveredColliderVertexIndex <
-                              static_cast<int>(mc->getWorldVertices().size())) {
-                    const auto& vtx =
-                        mc->getWorldVertices()[m_hoveredColliderVertexIndex];
-                    ImGui::Text("Position: (%.4f, %.4f, %.4f)", vtx.x(),
-                                vtx.y(), vtx.z());
-                }
-            }
-        } else {
-            ImGui::TextDisabled("Hover over a vertex to inspect.");
-        }
+        drawSelectionUI();
     }
 
     ImGui::SeparatorText("Playback");
@@ -613,57 +507,192 @@ void Application::drawUI() {
     }
 
     if (ImGui::CollapsingHeader("Global Physics")) {
-        static float gY = -9.81F;
-        if (ImGui::SliderFloat("Gravity Y", &gY, -20.0F, 2.0F)) {
-            const Eigen::Vector3d gravityVector(0, gY, 0);
-            m_world->setGravity(gravityVector);
-            if (m_gravityForce) {
-                m_gravityForce->setGravity(gravityVector);
-            }
-        }
-
-        static int subs = m_solver->getSubsteps();
-        if (ImGui::InputInt("Substeps", &subs)) {
-            if (subs < 1)
-                subs = 1;
-            m_solver->setSubsteps(subs);
-        }
-
-        if (ImGui::CollapsingHeader("Wind", ImGuiTreeNodeFlags_DefaultOpen)) {
-            static bool windEnabled = false;
-            static float windStrength = 1.0F;
-            static float windDir[3] = {
-                float(m_world->getWind()[0]),
-                float(m_world->getWind()[1]),
-                float(m_world->getWind()[2]),
-            };
-
-            ImGui::Checkbox("Enable Wind", &windEnabled);
-
-            ImGui::SliderFloat("Strength", &windStrength, 0.0F, 20.0F);
-
-            ImGui::InputFloat3("Direction", windDir);
-
-            Eigen::Vector3d dir(windDir[0], windDir[1], windDir[2]);
-
-            if (dir.norm() > 1e-6) {
-                dir.normalize();
-            }
-
-            if (windEnabled) {
-                const Eigen::Vector3d wind = dir * windStrength;
-                m_world->setWind(wind);
-                if (m_aeroForce)
-                    m_aeroForce->setWind(wind);
-            } else {
-                m_world->setWind(Eigen::Vector3d::Zero());
-                if (m_aeroForce)
-                    m_aeroForce->setWind(Eigen::Vector3d::Zero());
-            }
-        }
+        drawPhysicsUI();
     }
 
     ImGui::End();
+}
+
+void Application::drawConfigurationUI() {
+    ImGui::InputText("Material Path", m_configMaterialPath.data(),
+                     m_configMaterialPath.size());
+
+    if (ImGui::Button("Load material")) {
+        try {
+            ConfigLoader::loadMaterial(m_configMaterialPath.data(),
+                                       *(m_cloth->getMaterial()));
+            Logger::info("Material loaded from: " +
+                         std::string(m_configMaterialPath.data()));
+        } catch (const std::exception& e) {
+            Logger::error("Failed to load config: " + std::string(e.what()));
+        }
+    }
+
+    ImGui::SameLine();
+
+    if (ImGui::Button("Save Material Settings")) {
+        try {
+            ConfigLoader::saveMaterial("exported_material.json",
+                                       *(m_cloth->getMaterial()), "exported");
+            Logger::info("Material saved to exported_material.json");
+        } catch (const std::exception& e) {
+            Logger::error("Failed to save config: " + std::string(e.what()));
+        }
+    }
+
+    ImGui::InputText("Physics Path", m_configPhysicsPath.data(),
+                     m_configPhysicsPath.size());
+
+    if (ImGui::Button("Load physics")) {
+        try {
+            ConfigLoader::loadPhysics(m_configPhysicsPath.data(), *m_solver,
+                                      *m_world);
+            Logger::info("Physics loaded from: " +
+                         std::string(m_configPhysicsPath.data()));
+        } catch (const std::exception& e) {
+            Logger::error("Failed to load config: " + std::string(e.what()));
+        }
+    }
+
+    ImGui::SameLine();
+
+    if (ImGui::Button("Save Physics Settings")) {
+        try {
+            ConfigLoader::savePhysics("exported_physics.json", *m_solver,
+                                      *m_world, "exported");
+            Logger::info("Physics saved to exported_physics.json");
+        } catch (const std::exception& e) {
+            Logger::error("Failed to save config: " + std::string(e.what()));
+        }
+    }
+
+    if (ImGui::Button("Save Scene")) {
+        try {
+            SceneExporter::saveScene("exported_scene.json", "exported",
+                                     *m_solver, *m_world);
+            Logger::info("Scene saved to exported_scene.json");
+        } catch (const std::exception& e) {
+            Logger::error("Failed to save config: " + std::string(e.what()));
+        }
+    }
+}
+
+void Application::drawMaterialUI() {
+    auto& meshes = m_renderer->getClothMeshes();
+    for (size_t i = 0; i < meshes.size(); ++i) {
+        auto color = meshes[i].color;
+        const std::string label = "Color: " + meshes[i].name;
+        if (ImGui::ColorEdit4(label.c_str(), color.data())) {
+            m_renderer->updateColor(i, color.data());
+        }
+    }
+    ImGui::Spacing();
+
+    static float ambient = 0.4F;
+    if (ImGui::SliderFloat("Ambient", &ambient, 0.0, 1.0))
+        m_renderer->updateAmbient(ambient);
+
+    static float diffuse = 0.8F;
+    if (ImGui::SliderFloat("Difusse", &diffuse, 0.0, 1.0))
+        m_renderer->updateDifusse(diffuse);
+
+    static float sheenAmount = 0.2F;
+    if (ImGui::SliderFloat("Sheen Amount", &sheenAmount, 0.0, 1.0))
+        m_renderer->updateSheenAmount(sheenAmount);
+
+    static float sheenWidth = 0.4F;
+    if (ImGui::SliderFloat("Sheen Width", &sheenWidth, 0.0, 1.0))
+        m_renderer->updateSheenWidth(sheenWidth);
+
+    static float anisotropy = 0.8F;
+    if (ImGui::SliderFloat("Anisotrophy", &anisotropy, 0.0, 1.0))
+        m_renderer->updateAnisotropy(anisotropy);
+
+    static float anisotropyWidth = 0.2F;
+    if (ImGui::SliderFloat("Anisotrophy Width", &anisotropyWidth, 0.0, 1.0))
+        m_renderer->updateAnisotropyWidth(anisotropyWidth);
+}
+
+void Application::drawSelectionUI() {
+    if (m_hoveredParticleIndex != -1) {
+        const auto& p = m_solver->getParticles()[m_hoveredParticleIndex];
+        ImGui::Text("Particle ID: %d", m_hoveredParticleIndex);
+        ImGui::Text("Position: (%.4f, %.4f, %.4f)", p.getPosition().x(),
+                    p.getPosition().y(), p.getPosition().z());
+        ImGui::Text("Inv Mass: %.6f", p.getInverseMass());
+    } else if (m_hoveredColliderVertexIndex != -1) {
+        ImGui::Text("Collider #%d  Vertex: %d", m_hoveredColliderIndex,
+                    m_hoveredColliderVertexIndex);
+        const auto& colliders = m_world->getColliders();
+        if (m_hoveredColliderIndex < static_cast<int>(colliders.size())) {
+            const auto* mc = dynamic_cast<const MeshCollider*>(
+                colliders[m_hoveredColliderIndex].get());
+            if ((mc != nullptr) &&
+                m_hoveredColliderVertexIndex <
+                    static_cast<int>(mc->getWorldVertices().size())) {
+                const auto& vtx =
+                    mc->getWorldVertices()[m_hoveredColliderVertexIndex];
+                ImGui::Text("Position: (%.4f, %.4f, %.4f)", vtx.x(), vtx.y(),
+                            vtx.z());
+            }
+        }
+    } else {
+        ImGui::TextDisabled("Hover over a vertex to inspect.");
+    }
+}
+
+void Application::drawPhysicsUI() {
+    static float gY = -9.81F;
+    if (ImGui::SliderFloat("Gravity Y", &gY, -20.0F, 2.0F)) {
+        const Eigen::Vector3d gravityVector(0, gY, 0);
+        m_world->setGravity(gravityVector);
+        if (m_gravityForce) {
+            m_gravityForce->setGravity(gravityVector);
+        }
+    }
+
+    static int subs = m_solver->getSubsteps();
+    if (ImGui::InputInt("Substeps", &subs)) {
+        subs = std::max(subs, 1);
+        m_solver->setSubsteps(subs);
+    }
+
+    if (ImGui::CollapsingHeader("Wind", ImGuiTreeNodeFlags_DefaultOpen)) {
+        drawWindUI();
+    }
+}
+
+void Application::drawWindUI() {
+    static bool windEnabled = false;
+    static float windStrength = 1.0F;
+    static std::array<float, 3> windDir = {
+        static_cast<float>(m_world->getWind()[0]),
+        static_cast<float>(m_world->getWind()[1]),
+        static_cast<float>(m_world->getWind()[2]),
+    };
+
+    ImGui::Checkbox("Enable Wind", &windEnabled);
+
+    ImGui::SliderFloat("Strength", &windStrength, 0.0F, 20.0F);
+
+    ImGui::InputFloat3("Direction", windDir.data());
+
+    Eigen::Vector3d dir(windDir[0], windDir[1], windDir[2]);
+
+    if (dir.norm() > 1e-6) {
+        dir.normalize();
+    }
+
+    if (windEnabled) {
+        const Eigen::Vector3d wind = dir * windStrength;
+        m_world->setWind(wind);
+        if (m_aeroForce)
+            m_aeroForce->setWind(wind);
+    } else {
+        m_world->setWind(Eigen::Vector3d::Zero());
+        if (m_aeroForce)
+            m_aeroForce->setWind(Eigen::Vector3d::Zero());
+    }
 }
 
 void Application::resetSimulation() {
@@ -692,8 +721,8 @@ void Application::syncVisualTopology() {
     }
 }
 
-ImVec2 Application::worldToScreen(const Eigen::Vector3d& worldPos, int width,
-                                  int height) {
+ImVec2 Application::worldToScreen(const Eigen::Vector3d& worldPos,
+                                  const Eigen::Vector2i& bufferSize) {
     const Eigen::Matrix4f viewProj =
         m_camera->getProjectionMatrix() * m_camera->getViewMatrix();
     const Eigen::Vector4f pos4(static_cast<float>(worldPos.x()),
@@ -702,13 +731,15 @@ ImVec2 Application::worldToScreen(const Eigen::Vector3d& worldPos, int width,
     Eigen::Vector4f clip = viewProj * pos4;
 
     if (clip.w() <= 0.0F)
-        return ImVec2(-1, -1);
+        return {-1, -1};
 
     Eigen::Vector3f ndc = clip.head<3>() / clip.w();
-    const float screenX = (ndc.x() + 1.0F) * 0.5F * static_cast<float>(width);
-    const float screenY = (1.0F - ndc.y()) * 0.5F * static_cast<float>(height);
+    const float screenX =
+        (ndc.x() + 1.0F) * 0.5F * static_cast<float>(bufferSize.x());
+    const float screenY =
+        (1.0F - ndc.y()) * 0.5F * static_cast<float>(bufferSize.y());
 
-    return ImVec2(screenX, screenY);
+    return {screenX, screenY};
 }
 
 int Application::findClosestColliderVertex(const Ray& ray, const World& world) {
@@ -719,12 +750,12 @@ int Application::findClosestColliderVertex(const Ray& ray, const World& world) {
 
     for (int ci = 0; ci < static_cast<int>(colliders.size()); ++ci) {
         const auto* mc = dynamic_cast<const MeshCollider*>(colliders[ci].get());
-        if (!mc)
+        if (mc == nullptr)
             continue;
 
         const auto& worldVerts = mc->getWorldVertices();
-        const Eigen::Vector3d rayOrigin = ray.getOrigin();
-        const Eigen::Vector3d rayDir = ray.getDirection();
+        const Eigen::Vector3d& rayOrigin = ray.getOrigin();
+        const Eigen::Vector3d& rayDir = ray.getDirection();
 
         for (int vi = 0; vi < static_cast<int>(worldVerts.size()); ++vi) {
             const Eigen::Vector3d toVert = worldVerts[vi] - rayOrigin;
@@ -732,8 +763,7 @@ int Application::findClosestColliderVertex(const Ray& ray, const World& world) {
             if (t < 0)
                 continue;
             double distSq = toVert.squaredNorm() - (t * t);
-            if (distSq < 0)
-                distSq = 0;
+            distSq = std::max<double>(distSq, 0);
             const double dist = std::sqrt(distSq);
             if (dist < minDist) {
                 minDist = dist;
@@ -751,15 +781,15 @@ int Application::findClosestParticleToRay(
     if (particles.empty())
         return -1;
 
-    const Eigen::Vector3d rayOrigin = ray.getOrigin();
-    const Eigen::Vector3d rayDir = ray.getDirection();
+    const Eigen::Vector3d& rayOrigin = ray.getOrigin();
+    const Eigen::Vector3d& rayDir = ray.getDirection();
 
     int closestIndex = -1;
     double minDistance = std::numeric_limits<double>::max();
 
     const double clickTolerance = 0.1;
 
-    for (int idx = 0; idx < (int)particles.size(); ++idx) {
+    for (int idx = 0; idx < static_cast<int>(particles.size()); ++idx) {
         const Eigen::Vector3d particlePos = particles[idx].getPosition();
         const Eigen::Vector3d toParticle = particlePos - rayOrigin;
 
@@ -769,8 +799,7 @@ int Application::findClosestParticleToRay(
             continue;
         double distSq = toParticle.squaredNorm() - (t * t);
 
-        if (distSq < 0)
-            distSq = 0;
+        distSq = std::max<double>(distSq, 0);
         const double currentDistance = std::sqrt(distSq);
 
         if (currentDistance < clickTolerance && currentDistance < minDistance) {

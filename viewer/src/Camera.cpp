@@ -3,19 +3,27 @@
 
 #include "Camera.hpp"
 
+#include <Eigen/Core> // IWYU pragma: keep
+#include <algorithm>
 #include <cmath>
-#include <limits>
+#include <utility>
 
-#include "physics/Particle.hpp"
+#include "math/Types.hpp"
 
 namespace Tissu::Viewer {
 
-static constexpr float PI = 3.1415926535F;
-static constexpr float RAD_TO_DEG = 180.0F / PI;
-static constexpr float DEG_TO_RAD = PI / 180.0F;
+namespace {
+constexpr float PI = 3.1415926535F;
+constexpr float RAD_TO_DEG = 180.0F / PI;
+constexpr float DEG_TO_RAD = PI / 180.0F;
+} // namespace
 
+// Keep the public camera position and target constructor.
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 Camera::Camera(Eigen::Vector3f position, Eigen::Vector3f target)
-    : m_position(position), m_target(target), m_up(0.0F, 1.0F, 0.0F) {
+    : m_position(std::move(position)),
+      m_target(std::move(target)),
+      m_up(0.0F, 1.0F, 0.0F) {
     Eigen::Vector3f dir = m_position - m_target;
 
     m_distance = dir.norm();
@@ -69,10 +77,7 @@ void Camera::handleMouse(float xoffset, float yoffset) {
     m_yaw += xoffset;
     m_pitch += yoffset;
 
-    if (m_pitch > 89.0F)
-        m_pitch = 89.0F;
-    if (m_pitch < -89.0F)
-        m_pitch = -89.0F;
+    m_pitch = std::clamp(m_pitch, -89.0F, 89.0F);
 
     updateCameraVectors();
 }
@@ -81,14 +86,13 @@ void Camera::handleZoom(float yoffset) {
     constexpr float zoomSpeed = 0.5F;
     m_distance -= yoffset * zoomSpeed;
 
-    if (m_distance < 0.1F)
-        m_distance = 0.1F;
-    if (m_distance > 100.0F)
-        m_distance = 100.0F;
+    m_distance = std::clamp(m_distance, 0.1F, 100.0F);
 
     updateCameraVectors();
 }
 
+// Screen coordinates and dimensions follow the existing viewer interface.
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 Ray Camera::screenToWorldRay(float mouseX, float mouseY, int screenWidth,
                              int screenHeight) {
     const double ndcX = ((2.0 * mouseX) / screenWidth) - 1.0;
