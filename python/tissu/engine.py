@@ -4,8 +4,6 @@ import os
 from collections import defaultdict
 from collections.abc import Iterator
 
-import imageio
-import matplotlib.pyplot as plt
 import numpy as np
 from tqdm.auto import tqdm
 
@@ -582,6 +580,14 @@ class Simulation:
             sdk.Logger.warn("No fabrics to plot.")
             return
 
+        try:
+            import matplotlib.pyplot as plt
+        except ModuleNotFoundError as exc:
+            if exc.name not in ("matplotlib", "matplotlib.pyplot"):
+                raise
+            sdk.Logger.warn("Plotting requires matplotlib. Run pip install 'pytissu[viz]'.")
+            return
+
         fig = plt.figure()
         ax = fig.add_subplot(projection="3d")
 
@@ -652,6 +658,15 @@ class Simulation:
             sdk.Logger.warn("No fabrics to plot.")
             return
 
+        try:
+            import imageio
+            import matplotlib.pyplot as plt
+        except ModuleNotFoundError as exc:
+            if exc.name not in ("imageio", "matplotlib", "matplotlib.pyplot"):
+                raise
+            sdk.Logger.warn(f"GIF export requires {exc.name}. Run pip install 'pytissu[viz]'.")
+            return
+
         init_pos = np.concatenate([f.positions for f in fabrics])
         x0, y0, z0 = init_pos[:, 0], init_pos[:, 1], init_pos[:, 2]
         max_range = np.array([x0.max() - x0.min(), y0.max() - y0.min(), z0.max() - z0.min()]).max() / 2.0
@@ -708,6 +723,14 @@ class Simulation:
         sdk.Logger.info(f"GIF saved: {path}")
 
     def plot_energy(self) -> None:
+        try:
+            import matplotlib.pyplot as plt
+        except ModuleNotFoundError as exc:
+            if exc.name not in ("matplotlib", "matplotlib.pyplot"):
+                raise
+            sdk.Logger.warn("Plotting requires matplotlib. Run pip install 'pytissu[viz]'.")
+            return
+
         frames = np.arange(len(self._ke_history))
         fig, ax1 = plt.subplots()
         ax1.plot(frames, self._ke_history, label="KE", color="tab:blue")

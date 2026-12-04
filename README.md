@@ -164,7 +164,8 @@ To build and use `tissu`, you need:
 
 - Python ($\ge$ 3.10)
 - Build backend: scikit-build-core (installed automatically when building the package)
-- Runtime packages: numpy, tqdm, matplotlib, imageio
+- The simulation requires `numpy` and `tqdm`.
+- For plots and GIF export, install `matplotlib` and `imageio` with `pip install 'pytissu[viz]'`.
 - Development tools: mypy, pytest, and prek via the `dev` dependency group
 
 > Python dependencies are automatically handled if you install the package via `pip install .`

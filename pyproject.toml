@@ -22,8 +22,6 @@ keywords = ["cloth", "simulation", "physics", "3d"]
 dependencies = [
     "numpy",
     "tqdm",
-    "matplotlib",
-    "imageio",
 ]
 
 classifiers = [
@@ -41,6 +39,9 @@ classifiers = [
     "Topic :: Multimedia :: Graphics :: 3D Modeling",
     "Topic :: Scientific/Engineering",
 ]
+
+[project.optional-dependencies]
+viz = ["matplotlib", "imageio"]
 
 [project.urls]
 Homepage = "https://github.com/evanrock520-ciencias/Tissu"
